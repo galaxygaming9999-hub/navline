@@ -26,7 +26,7 @@ import {
   RequestType,
 } from '@blend-capital/blend-sdk';
 import { randomBytes } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
   DEPLOYMENT_FILE,
@@ -208,7 +208,9 @@ async function main() {
   if (backstop !== backstopAddr) throw new Error(`backstop address mismatch: ${backstop} != ${backstopAddr}`);
 
   console.log('6/9 Deploying the NAV oracle');
-  const wasm = readFileSync(resolve(ROOT, 'wasm', 'nav_oracle.wasm'));
+  // A fresh local build if there is one, otherwise the wasm that is deployed on testnet today.
+  const built = resolve(ROOT, 'wasm', 'nav_oracle.wasm');
+  const wasm = readFileSync(existsSync(built) ? built : resolve(ROOT, 'deployments', 'nav_oracle.wasm'));
   const uploadRes = await send(admin, [upload(wasm)], 'upload nav-oracle wasm');
   const navOracleWasm = Buffer.from(scValToNative(uploadRes.returnValue!) as Uint8Array).toString('hex');
   const oracleRes = await send(

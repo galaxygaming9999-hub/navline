@@ -15,6 +15,7 @@
     "deploy": "npm run build:contracts && npm -w deploy run deploy",
     "publish-nav": "npm -w deploy run publish-nav",
     "dev": "npm -w app run dev",
-    "status": "npm -w deploy run status"
+    "status": "npm -w deploy run status",
+    "demo": "node scripts/demo.mjs"
   }
 }
