@@ -2,14 +2,19 @@
   "name": "navline",
   "private": true,
   "type": "module",
-  "workspaces": ["deploy", "app"],
-  "engines": { "node": ">=22.12" },
+  "workspaces": [
+    "deploy",
+    "app"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "build:contracts": "stellar contract build --out-dir wasm",
     "test:contracts": "cargo test",
     "deploy": "npm run build:contracts && npm -w deploy run deploy",
     "publish-nav": "npm -w deploy run publish-nav",
-    "demo-borrow": "npm -w deploy run demo-borrow",
-    "dev": "npm -w app run dev"
+    "dev": "npm -w app run dev",
+    "status": "npm -w deploy run status"
   }
 }

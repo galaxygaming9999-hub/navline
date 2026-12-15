@@ -5,7 +5,6 @@
   "scripts": {
     "deploy": "tsx src/deploy.ts",
     "publish-nav": "tsx src/publish-nav.ts",
-    "demo-borrow": "tsx src/demo-borrow.ts",
     "status": "tsx src/status.ts",
     "typecheck": "tsc --noEmit"
   },
