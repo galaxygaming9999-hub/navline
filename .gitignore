@@ -8,3 +8,5 @@ dist/
 .stellar/
 .soroban/
 test_snapshots/
+.secrets/
+wasm/
