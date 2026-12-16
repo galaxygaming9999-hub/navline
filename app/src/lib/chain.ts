@@ -13,14 +13,12 @@ import {
   scValToNative,
   xdr,
 } from '@stellar/stellar-sdk';
-import { D, HORIZON_URL, PASSPHRASE, RPC_URL } from '../config';
+import { HORIZON_URL, PASSPHRASE, RPC_URL } from '../config';
 import type { Wallet } from './wallet';
 
 export const server = new rpc.Server(RPC_URL);
 export const horizon = new Horizon.Server(HORIZON_URL);
 
-export const FUND_ASSET = new Asset(D.tokens.fundCode, D.tokens.issuer);
-export const USDC_ASSET = new Asset('USDC', D.accounts.admin);
 
 export const addr = (a: string) => new Address(a).toScVal();
 
@@ -75,35 +73,41 @@ function friendlyError(msg: string): string {
   };
   // Blend unwraps the oracle price; a missing price (feed expired or paused) traps the contract.
   if (msg.includes('UnreachableCodeReached')) {
-    return 'The NAV feed is expired or paused, so the pool is blocking actions that need a price.';
+    return 'The price feed is expired or paused, so the pool is blocking actions that need a price.';
   }
   for (const [code, text] of Object.entries(blend)) if (msg.includes(`Error(Contract, #${code})`)) return text;
   if (msg.includes('trustline entry is missing')) return 'Your wallet is missing a trustline for this token.';
   if (msg.includes('not authorized')) return 'Your wallet is not on the fund issuer allowlist yet.';
+  if (msg.includes('Error(Contract, #2)') && msg.includes('claim')) return 'You claimed this token in the last hour. Try again later.';
   if (msg.includes('resulting balance is not within the allowed range')) return 'Not enough balance for this amount.';
   return msg.length > 220 ? msg.slice(0, 220) + '…' : msg;
+}
+
+export interface Balance {
+  balance: number;
+  authorized: boolean;
 }
 
 export interface Balances {
   exists: boolean;
   xlm: number;
-  fund?: { balance: number; authorized: boolean };
-  usdc?: { balance: number };
+  /** Trustline balances keyed by "CODE:ISSUER". */
+  lines: Map<string, Balance>;
 }
+
+export const lineKey = (a: Asset) => `${a.code}:${a.issuer}`;
 
 export async function loadBalances(address: string): Promise<Balances> {
   try {
     const acc = await horizon.loadAccount(address);
-    const out: Balances = { exists: true, xlm: 0 };
+    const out: Balances = { exists: true, xlm: 0, lines: new Map() };
     for (const b of acc.balances as any[]) {
       if (b.asset_type === 'native') out.xlm = Number(b.balance);
-      else if (b.asset_code === FUND_ASSET.code && b.asset_issuer === FUND_ASSET.issuer)
-        out.fund = { balance: Number(b.balance), authorized: !!b.is_authorized };
-      else if (b.asset_code === USDC_ASSET.code && b.asset_issuer === USDC_ASSET.issuer) out.usdc = { balance: Number(b.balance) };
+      else if (b.asset_code) out.lines.set(`${b.asset_code}:${b.asset_issuer}`, { balance: Number(b.balance), authorized: !!b.is_authorized });
     }
     return out;
   } catch (e: any) {
-    if (e?.response?.status === 404) return { exists: false, xlm: 0 };
+    if (e?.response?.status === 404) return { exists: false, xlm: 0, lines: new Map() };
     throw e;
   }
 }

@@ -1,6 +1,7 @@
 // Everything a deployment produces, and the settings it is created with.
 
 import { ReserveConfigV2 } from '@blend-capital/blend-sdk';
+import type { DeployedMarket } from './markets.js';
 
 /** Blend v2 contract code already uploaded to testnet by the Blend team (blend-utils testnet.contracts.json). */
 export const BLEND_WASM = {
@@ -87,7 +88,7 @@ export interface Deployment {
   network: 'testnet';
   deployedAt: string;
   rpcUrl: string;
-  accounts: Record<'admin' | 'issuer' | 'lender' | 'borrower' | 'keeper', string>;
+  accounts: Record<'admin' | 'issuer' | 'lender' | 'borrower' | 'keeper', string> & { assetIssuer?: string };
   tokens: { usdc: string; blnd: string; fund: string; fundCode: string; issuer: string };
   contracts: {
     navOracle: string;
@@ -97,8 +98,15 @@ export interface Deployment {
     backstop: string;
     poolFactory: string;
     pool: string;
+    faucet?: string;
+    faucetWasm?: string;
   };
   transactions: Record<string, string>;
+  /** Every listed market, the T-bill fund first. Written by add-markets. */
+  markets?: DeployedMarket[];
 }
 
-export type Secrets = Record<keyof Deployment['accounts'], string>;
+export type Secrets = Record<'admin' | 'issuer' | 'lender' | 'borrower' | 'keeper', string> & { assetIssuer?: string };
+
+/** Ledgers between two faucet claims of the same token by one account (~1 hour). */
+export const FAUCET_COOLDOWN_LEDGERS = 720;

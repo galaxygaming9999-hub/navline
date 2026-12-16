@@ -378,3 +378,131 @@ fn within_jump_is_symmetric() {
     assert!(!math::within_jump(ONE, ONE * 10_051 / 10_000, 50));
     assert!(!math::within_jump(ONE, ONE * 9_949 / 10_000, 50));
 }
+
+// ---------- market feeds and batch publishing ----------
+
+/// A stock-style feed: no accrual, wide jump band, overnight grace and a steeper haircut.
+fn stock_params(publisher: &Address) -> NavParams {
+    NavParams {
+        publisher: publisher.clone(),
+        max_jump_bps: 1_500,
+        max_apy_bps: 0,
+        grace_secs: 20 * HOUR,
+        stale_haircut_bps_per_day: 200,
+        max_carry_secs: 4 * DAY,
+    }
+}
+
+#[test]
+fn batch_publishes_every_print() {
+    let s = setup();
+    let stock = Address::generate(&s.env);
+    s.client.set_nav_feed(&stock, &stock_params(&s.publisher));
+    let prints = soroban_sdk::vec![
+        &s.env,
+        Print {
+            asset: s.fund.clone(),
+            nav: ONE,
+            apy_bps: 420,
+            nav_time: FRIDAY
+        },
+        Print {
+            asset: stock.clone(),
+            nav: 366 * ONE,
+            apy_bps: 0,
+            nav_time: FRIDAY
+        },
+    ];
+    s.client.publish_batch(&s.publisher, &prints);
+    assert_eq!(
+        s.env.auths()[0].1.function,
+        AuthorizedFunction::Contract((
+            s.client.address.clone(),
+            soroban_sdk::Symbol::new(&s.env, "publish_batch"),
+            (s.publisher.clone(), prints.clone()).into_val(&s.env),
+        ))
+    );
+    assert_eq!(s.client.latest_nav(&s.fund).unwrap().nav, ONE);
+    assert_eq!(s.client.latest_nav(&stock).unwrap().nav, 366 * ONE);
+}
+
+#[test]
+fn batch_rejects_feeds_of_another_publisher() {
+    let s = setup();
+    let other = Address::generate(&s.env);
+    let stock = Address::generate(&s.env);
+    s.client.set_nav_feed(&stock, &stock_params(&other));
+    let prints = soroban_sdk::vec![
+        &s.env,
+        Print {
+            asset: s.fund.clone(),
+            nav: ONE,
+            apy_bps: 0,
+            nav_time: FRIDAY
+        },
+        Print {
+            asset: stock.clone(),
+            nav: ONE,
+            apy_bps: 0,
+            nav_time: FRIDAY
+        },
+    ];
+    assert_eq!(
+        s.client.try_publish_batch(&s.publisher, &prints),
+        Err(Ok(ce(OracleError::Unauthorized)))
+    );
+    // Nothing from the batch landed.
+    assert_eq!(s.client.latest_nav(&s.fund), None);
+}
+
+#[test]
+fn batch_applies_the_jump_guard() {
+    let s = setup();
+    let stock = Address::generate(&s.env);
+    s.client.set_nav_feed(&stock, &stock_params(&s.publisher));
+    let one = |nav, t| {
+        soroban_sdk::vec![
+            &s.env,
+            Print {
+                asset: stock.clone(),
+                nav,
+                apy_bps: 0,
+                nav_time: t
+            }
+        ]
+    };
+    s.client
+        .publish_batch(&s.publisher, &one(100 * ONE, FRIDAY));
+    at(&s.env, FRIDAY + HOUR);
+    assert_eq!(
+        s.client
+            .try_publish_batch(&s.publisher, &one(120 * ONE, FRIDAY + HOUR)),
+        Err(Ok(ce(OracleError::JumpTooLarge)))
+    );
+    s.client
+        .publish_batch(&s.publisher, &one(114 * ONE, FRIDAY + HOUR));
+}
+
+#[test]
+fn stock_feed_carries_friday_close_through_the_weekend() {
+    let s = setup();
+    let stock = Address::generate(&s.env);
+    s.client.set_nav_feed(&stock, &stock_params(&s.publisher));
+    // Friday 21:00 UTC close at $100.
+    s.client.publish(&stock, &(100 * ONE), &0, &FRIDAY);
+    let asset = Asset::Stellar(stock.clone());
+
+    // Overnight (Saturday 12:00, 15h later): within grace, full price.
+    at(&s.env, FRIDAY + 15 * HOUR);
+    assert_eq!(s.client.lastprice(&asset).unwrap().price, 100 * ONE);
+
+    // Monday 14:30 UTC open, 65.5h after the close: 45.5h past grace at 2%/day = 380 bps.
+    let monday = FRIDAY + 65 * HOUR + 1_800;
+    at(&s.env, monday);
+    let q = s.client.quote(&stock);
+    assert_eq!(q.status, FeedStatus::Carried);
+    assert_eq!(q.haircut_bps, 380);
+    let p = s.client.lastprice(&asset).unwrap();
+    assert_eq!(p.price, 100 * ONE * 9_620 / 10_000);
+    assert_eq!(p.timestamp, monday);
+}

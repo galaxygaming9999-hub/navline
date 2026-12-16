@@ -6,7 +6,9 @@
     "deploy": "tsx src/deploy.ts",
     "publish-nav": "tsx src/publish-nav.ts",
     "status": "tsx src/status.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "add-markets": "tsx src/add-markets.ts",
+    "publish-prices": "tsx src/publish-prices.ts"
   },
   "dependencies": {
     "@blend-capital/blend-sdk": "4.0.0",

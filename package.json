@@ -12,10 +12,12 @@
   "scripts": {
     "build:contracts": "stellar contract build --out-dir wasm",
     "test:contracts": "cargo test",
-    "deploy": "npm run build:contracts && npm -w deploy run deploy",
+    "deploy": "npm run build:contracts && npm -w deploy run deploy && npm -w deploy run add-markets",
     "publish-nav": "npm -w deploy run publish-nav",
     "dev": "npm -w app run dev",
     "status": "npm -w deploy run status",
-    "demo": "node scripts/demo.mjs"
+    "demo": "npm run dev",
+    "add-markets": "npm -w deploy run add-markets",
+    "publish-prices": "npm -w deploy run publish-prices"
   }
 }

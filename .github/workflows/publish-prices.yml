@@ -1,0 +1,25 @@
+# Price relayer for the stock, ETF and commodity markets. Publishes only prices that changed
+# since the last run, so while a market is closed the oracle's weekend carry is what you see.
+name: Publish market prices
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: publish-prices
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --workspace deploy --include-workspace-root
+      - run: npm run publish-prices
+        env:
+          NAVLINE_ISSUER_SECRET: ${{ secrets.NAVLINE_ISSUER_SECRET }}

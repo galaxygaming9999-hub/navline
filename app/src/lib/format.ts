@@ -17,3 +17,19 @@ export function duration(secs: number): string {
 
 export const dateTime = (unix: number) =>
   new Date(unix * 1000).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+/** A price with as many decimals as its size needs. */
+export function price(v: number): string {
+  const digits = v >= 100 ? 2 : v >= 10 ? 2 : v >= 1 ? 4 : 4;
+  return usd(v, digits);
+}
+
+/** Compact dollars for big totals: $1.2M, $250k. */
+export function usdShort(v: number): string {
+  if (v >= 1e6) return `$${(v / 1e6).toFixed(v >= 1e7 ? 1 : 2)}M`;
+  if (v >= 1e3) return `$${Math.round(v / 1e3)}k`;
+  return usd(v, 0);
+}
+
+export const weekdayTime = (unix: number) =>
+  new Date(unix * 1000).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' });

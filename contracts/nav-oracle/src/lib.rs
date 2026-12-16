@@ -5,6 +5,10 @@
 //! between prints the oracle accrues it at the declared rate, applies a growing haircut once
 //! the print is older than the grace period, and stops quoting after `max_carry_secs`.
 //! Blend pools can use it as their oracle directly.
+//!
+//! The same feed type prices any asset whose market closes: a stock or metal is a feed with a
+//! zero accrual rate whose relayer publishes during trading hours, so over nights, weekends and
+//! holidays the last price is carried with a haircut instead of going stale.
 
 mod math;
 mod types;
@@ -184,6 +188,20 @@ impl NavOracle {
         let params = Self::nav_params(&env, &asset);
         params.publisher.require_auth();
         Self::write_nav(&env, &asset, &params, nav, apy_bps, nav_time, false);
+    }
+
+    /// Publish several prints in one call, for a relayer that serves many feeds. `publisher`
+    /// signs once and must be the publisher of every feed in the batch. Each print goes
+    /// through the same checks as `publish`; if any fails, the whole batch is rejected.
+    pub fn publish_batch(env: Env, publisher: Address, prints: Vec<Print>) {
+        publisher.require_auth();
+        for p in prints.iter() {
+            let params = Self::nav_params(&env, &p.asset);
+            if params.publisher != publisher {
+                panic_with_error!(&env, OracleError::Unauthorized);
+            }
+            Self::write_nav(&env, &p.asset, &params, p.nav, p.apy_bps, p.nav_time, false);
+        }
     }
 
     /// Publish a print that the jump guard would reject, for example after a real NAV event.

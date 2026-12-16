@@ -64,6 +64,17 @@ pub struct NavRecord {
     pub published_at: u64,
 }
 
+/// One print in a `publish_batch` call.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Print {
+    pub asset: Address,
+    /// Price per unit, 14 decimals.
+    pub nav: i128,
+    pub apy_bps: u32,
+    pub nav_time: u64,
+}
+
 #[contracttype]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[repr(u32)]

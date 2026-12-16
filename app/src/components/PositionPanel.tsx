@@ -1,37 +1,31 @@
-import { useEffect, useState } from 'react';
-import { Operation } from '@stellar/stellar-sdk';
+import { useState } from 'react';
+import { Contract, Operation, xdr } from '@stellar/stellar-sdk';
 import { PoolContractV2, RequestType } from '@blend-capital/blend-sdk';
-import { D, FUND_CODE, explorer } from '../config';
-import { FUND_ASSET, USDC_ASSET, submit, toUnits } from '../lib/chain';
+import { D, FAUCET, USDC_ASSET, USDC_DRIP, assetOf, explorer, type Market } from '../config';
+import { addr, submit, toUnits } from '../lib/chain';
 import { num, usd } from '../lib/format';
-import type { OracleState, PoolState, UserState } from '../lib/useMarket';
+import type { MarketState, UserState } from '../lib/useMarket';
 import type { Wallet } from '../lib/wallet';
 
 type Action = 'deposit' | 'borrow' | 'repay' | 'withdraw';
+type Run = (label: string, fn: () => Promise<string | void>, ok: string) => Promise<void>;
 
 interface Props {
+  m: Market;
   wallet: Wallet;
   user?: UserState;
-  pool: PoolState;
-  oracle: OracleState;
+  state: MarketState;
   onDone: () => Promise<void>;
   notify: (msg: string, hash?: string, kind?: 'ok' | 'err') => void;
 }
 
-const pool = new PoolContractV2(D.contracts.pool);
+const claimOp = (to: string, tokens: string[]) =>
+  new Contract(FAUCET!).call('claim', addr(to), xdr.ScVal.scvVec(tokens.map(addr)));
 
-export function PositionPanel({ wallet, user, pool: p, oracle, onDone, notify }: Props) {
+export function PositionPanel({ m, wallet, user, state, onDone, notify }: Props) {
   const [busy, setBusy] = useState<string>();
-  const [faucet, setFaucet] = useState<{ enabled: boolean; shares?: string }>();
 
-  useEffect(() => {
-    fetch('/api/faucet')
-      .then((r) => (r.ok ? r.json() : { enabled: false }))
-      .then(setFaucet)
-      .catch(() => setFaucet({ enabled: false }));
-  }, []);
-
-  const run = async (label: string, fn: () => Promise<string | void>, okMsg: string) => {
+  const run: Run = async (label, fn, okMsg) => {
     setBusy(label);
     try {
       const hash = await fn();
@@ -46,34 +40,36 @@ export function PositionPanel({ wallet, user, pool: p, oracle, onDone, notify }:
 
   if (!user) {
     return (
-      <section className="card position">
-        <header className="card-head">
-          <h2>Your position</h2>
-        </header>
-        <p className="note">
-          {oracle.status === 'expired' || oracle.status === 'paused'
-            ? 'Positions can’t be valued while the NAV feed is down.'
-            : 'Loading your position…'}
-        </p>
+      <section className="panel position">
+        <h2>Your position</h2>
+        <p className="muted">Loading your wallet and position…</p>
       </section>
     );
   }
 
   const b = user.balances;
+  const asset = assetOf(m);
   const steps = {
     funded: b.exists,
-    trust: !!b.fund && !!b.usdc,
-    allowlisted: !!b.fund?.authorized,
-    hasShares: (b.fund?.balance ?? 0) > 0 || user.collateral > 0,
+    trust: !!user.token && !!user.usdc,
+    tokens: (user.token?.balance ?? 0) > 0 || user.collateral > 0,
   };
-  const ready = steps.funded && steps.trust && steps.allowlisted && steps.hasShares;
+  const ready = steps.funded && steps.trust && steps.tokens;
+  const claimTokens = () => {
+    const list = [m.token, ...(user.canClaimUsdc ? [D.tokens.usdc] : [])];
+    return run(
+      'claim',
+      () => submit(wallet, [claimOp(wallet.address, list)]),
+      `Received ${num(m.drip ?? 0, 0)} ${m.code}${user.canClaimUsdc ? ` and ${num(USDC_DRIP, 0)} USDC` : ''}.`,
+    );
+  };
 
   return (
-    <section className="card position">
-      <header className="card-head">
+    <section className="panel position">
+      <header className="panel-head">
         <h2>Your position</h2>
         <a className="muted" href={explorer.account(wallet.address)} target="_blank" rel="noreferrer">
-          {wallet.kind === 'demo' ? 'Demo wallet' : 'Wallet'} ↗
+          {wallet.kind === 'demo' ? 'Demo wallet' : 'Wallet'} on stellar.expert
         </a>
       </header>
 
@@ -87,7 +83,7 @@ export function PositionPanel({ wallet, user, pool: p, oracle, onDone, notify }:
                   'fund',
                   async () => {
                     const r = await fetch(`https://friendbot.stellar.org?addr=${wallet.address}`);
-                    if (!r.ok) throw new Error('Friendbot failed. Try again shortly.');
+                    if (!r.ok) throw new Error('Friendbot did not respond. Try again in a minute.');
                   },
                   'Account funded with test XLM.',
                 )
@@ -96,7 +92,8 @@ export function PositionPanel({ wallet, user, pool: p, oracle, onDone, notify }:
               Fund with friendbot
             </button>
           </Step>
-          <Step done={steps.trust} title={`Add USDC and ${FUND_CODE} trustlines`} locked={!steps.funded}>
+          <Step done={steps.trust} title={`Add USDC and ${m.code} to your wallet`} locked={!steps.funded}>
+            <p className="small">Stellar accounts hold a token only after adding a trustline for it.</p>
             <button
               disabled={!!busy || !steps.funded}
               onClick={() =>
@@ -104,8 +101,8 @@ export function PositionPanel({ wallet, user, pool: p, oracle, onDone, notify }:
                   'trust',
                   () =>
                     submit(wallet, [
-                      ...(b.usdc ? [] : [Operation.changeTrust({ asset: USDC_ASSET })]),
-                      ...(b.fund ? [] : [Operation.changeTrust({ asset: FUND_ASSET })]),
+                      ...(user.usdc ? [] : [Operation.changeTrust({ asset: USDC_ASSET })]),
+                      ...(user.token ? [] : [Operation.changeTrust({ asset })]),
                     ]),
                   'Trustlines added.',
                 )
@@ -114,45 +111,26 @@ export function PositionPanel({ wallet, user, pool: p, oracle, onDone, notify }:
               Add trustlines
             </button>
           </Step>
-          <Step
-            done={steps.allowlisted && steps.hasShares}
-            title={`Get allowlisted and receive ${faucet?.shares ?? ''} test shares`}
-            locked={!steps.trust}
-          >
-            {faucet?.enabled ? (
-              <button
-                disabled={!!busy || !steps.trust}
-                onClick={() =>
-                  run(
-                    'faucet',
-                    async () => {
-                      const r = await fetch('/api/faucet', {
-                        method: 'POST',
-                        headers: { 'content-type': 'application/json' },
-                        body: JSON.stringify({ address: wallet.address }),
-                      });
-                      const j = await r.json();
-                      if (!r.ok) throw new Error(j.error ?? 'Faucet failed');
-                      return j.hashes?.[0];
-                    },
-                    'You are allowlisted and received test fund shares.',
-                  )
-                }
-              >
-                Request test shares
-              </button>
-            ) : (
-              <p className="note small">
-                Real fund issuers allowlist each holder. In this demo the issuer’s key lives with whoever deployed the
-                environment, so the faucet only runs locally after <code>npm run deploy</code>. See the README.
-              </p>
-            )}
+          <Step done={steps.tokens} title={`Get ${num(m.drip ?? 0, 0)} test ${m.code}`} locked={!steps.trust}>
+            <p className="small">
+              {m.kind === 'fund'
+                ? 'The faucet contract stands in for the fund issuer: it adds you to the holder allowlist and mints test shares.'
+                : `The faucet contract mints about $10,000 of mock ${m.ticker}${user.canClaimUsdc ? ', plus 1,000 USDC for interest' : ''}.`}
+            </p>
+            <button disabled={!!busy || !steps.trust || !FAUCET || !user.canClaimToken} onClick={claimTokens}>
+              {user.canClaimToken ? 'Get test tokens' : 'Claimed in the last hour'}
+            </button>
           </Step>
         </ol>
       )}
 
-      <Summary user={user} />
-      {ready && <Actions user={user} p={p} oracle={oracle} wallet={wallet} busy={busy} run={run} />}
+      <Summary m={m} user={user} />
+      {ready && <Actions m={m} user={user} state={state} wallet={wallet} busy={busy} run={run} />}
+      {ready && user.canClaimToken && FAUCET && (
+        <button className="link more" disabled={!!busy} onClick={claimTokens}>
+          Get {num(m.drip ?? 0, 0)} more test {m.code}
+        </button>
+      )}
     </section>
   );
 }
@@ -166,14 +144,13 @@ function Step({ done, title, locked, children }: { done: boolean; title: string;
   );
 }
 
-function Health({ h }: { h: number | null }) {
+export function Health({ h }: { h: number | null }) {
   if (h === null) return <span className="health ok">No debt</span>;
   const cls = h >= 1.5 ? 'ok' : h >= 1.15 ? 'warn' : 'bad';
-  // Bar maps health 1.0 → empty, 3.0+ → full.
-  const fill = Math.max(0, Math.min(1, (h - 1) / 2));
+  const fill = Math.max(0, Math.min(1, (h - 1) / 2)); // 1.0 empty, 3.0+ full
   return (
     <span className={`health ${cls}`}>
-      <span className="mono">{h.toFixed(2)}</span>
+      <b>{h.toFixed(2)}</b>
       <span className="bar">
         <span style={{ width: `${fill * 100}%` }} />
       </span>
@@ -181,140 +158,105 @@ function Health({ h }: { h: number | null }) {
   );
 }
 
-function Summary({ user }: { user: UserState }) {
+function Summary({ m, user }: { m: Market; user: UserState }) {
+  const rows: [string, React.ReactNode][] = [
+    [`${m.code} in wallet`, num(user.token?.balance ?? 0, 4)],
+    [
+      'Posted as collateral',
+      <>
+        {num(user.collateral, 4)} <em>{usd(user.collateralUsd)}</em>
+      </>,
+    ],
+    ['USDC borrowed', num(user.debt)],
+    ['Available to borrow', `${num(user.availableUsdc)} USDC`],
+    ['USDC in wallet', num(user.usdc?.balance ?? 0)],
+  ];
   return (
-    <div className="summary">
-      <div className="row">
-        <span>Shares in wallet</span>
-        <b className="mono">{num(user.balances.fund?.balance ?? 0)} {FUND_CODE}</b>
+    <dl className="summary">
+      {rows.map(([k, v]) => (
+        <div key={k}>
+          <dt>{k}</dt>
+          <dd>{v}</dd>
+        </div>
+      ))}
+      <div>
+        <dt>Health</dt>
+        <dd>
+          <Health h={user.health} />
+        </dd>
       </div>
-      <div className="row">
-        <span>Posted as collateral</span>
-        <b className="mono">
-          {num(user.collateral)} {FUND_CODE} <em>({usd(user.collateralUsd)})</em>
-        </b>
-      </div>
-      <div className="row">
-        <span>USDC borrowed</span>
-        <b className="mono">{num(user.debt)} USDC</b>
-      </div>
-      <div className="row">
-        <span>Available to borrow</span>
-        <b className="mono">{num(user.availableUsdc)} USDC</b>
-      </div>
-      <div className="row">
-        <span>USDC in wallet</span>
-        <b className="mono">{num(user.balances.usdc?.balance ?? 0)} USDC</b>
-      </div>
-      <div className="row">
-        <span>Health</span>
-        <Health h={user.health} />
-      </div>
-    </div>
+    </dl>
   );
 }
 
-function Actions({
-  user,
-  p,
-  oracle,
-  wallet,
-  busy,
-  run,
-}: {
-  user: UserState;
-  p: PoolState;
-  oracle: OracleState;
-  wallet: Wallet;
-  busy?: string;
-  run: (label: string, fn: () => Promise<string | void>, ok: string) => Promise<void>;
-}) {
+function Actions({ m, user, state, wallet, busy, run }: { m: Market; user: UserState; state: MarketState; wallet: Wallet; busy?: string; run: Run }) {
   const [tab, setTab] = useState<Action>('deposit');
   const [amount, setAmount] = useState('');
   const value = Number(amount) || 0;
-
-  const perShare = oracle.price * p.fundCFactor; // effective USD per posted share
+  const perToken = state.quote.price * state.cFactor; // borrowing power per posted token
   const effDebt = user.effectiveDebtUsd;
   const maxFor: Record<Action, number> = {
-    deposit: user.balances.fund?.balance ?? 0,
+    deposit: user.token?.balance ?? 0,
     borrow: Math.max(0, user.availableUsdc * 0.995),
-    repay: Math.min(user.balances.usdc?.balance ?? 0, user.debt * 1.0005),
-    withdraw: effDebt > 0 ? Math.max(0, user.collateral - (effDebt * 1.005) / perShare) : user.collateral,
+    repay: Math.min(user.usdc?.balance ?? 0, user.debt * 1.0005),
+    withdraw: effDebt > 0 ? (perToken > 0 ? Math.max(0, user.collateral - (effDebt * 1.005) / perToken) : 0) : user.collateral,
   };
 
-  // Health after the action, using the same factors Blend applies.
-  const nextColl = user.borrowLimitUsd + (tab === 'deposit' ? value : tab === 'withdraw' ? -value : 0) * perShare;
-  const nextDebt = effDebt + (tab === 'borrow' ? value : tab === 'repay' ? -Math.min(value, user.debt) : 0) / p.usdcLFactor;
+  // Health after the action, with the same factors Blend applies.
+  const nextColl = user.borrowLimitUsd + (tab === 'deposit' ? value : tab === 'withdraw' ? -value : 0) * perToken;
+  const nextDebt = effDebt + (tab === 'borrow' ? value : tab === 'repay' ? -Math.min(value, user.debt) : 0) / state.usdcLFactor;
   const nextHealth = nextDebt > 1e-9 ? nextColl / nextDebt : null;
 
-  const submitAction = () => {
-    const units = toUnits(value);
+  const unit = tab === 'deposit' || tab === 'withdraw' ? m.code : 'USDC';
+  const verbs: Record<Action, string> = {
+    deposit: `Post ${m.code}`,
+    borrow: 'Borrow USDC',
+    repay: 'Repay USDC',
+    withdraw: `Withdraw ${m.code}`,
+  };
+  const done: Record<Action, string> = { deposit: 'Posted', borrow: 'Borrowed', repay: 'Repaid', withdraw: 'Withdrew' };
+  const tooMuch = value > maxFor[tab] + 1e-7;
+
+  const go = () => {
     const req = {
-      deposit: { request_type: RequestType.SupplyCollateral, address: D.tokens.fund },
-      withdraw: { request_type: RequestType.WithdrawCollateral, address: D.tokens.fund },
+      deposit: { request_type: RequestType.SupplyCollateral, address: m.token },
+      withdraw: { request_type: RequestType.WithdrawCollateral, address: m.token },
       borrow: { request_type: RequestType.Borrow, address: D.tokens.usdc },
       repay: { request_type: RequestType.Repay, address: D.tokens.usdc },
     }[tab];
-    const unit = tab === 'deposit' || tab === 'withdraw' ? FUND_CODE : 'USDC';
+    const pool = new PoolContractV2(m.pool!);
     return run(
       tab,
       () =>
         submit(wallet, [
-          pool.submit({
-            from: wallet.address,
-            spender: wallet.address,
-            to: wallet.address,
-            requests: [{ ...req, amount: units }],
-          }),
+          pool.submit({ from: wallet.address, spender: wallet.address, to: wallet.address, requests: [{ ...req, amount: toUnits(value) }] }),
         ]),
-      `${tab[0].toUpperCase() + tab.slice(1)} ${num(value)} ${unit}: done.`,
+      `${done[tab]} ${num(value, 4)} ${unit}.`,
     ).then(() => setAmount(''));
-  };
-
-  const unit = tab === 'deposit' || tab === 'withdraw' ? FUND_CODE : 'USDC';
-  const tooMuch = value > maxFor[tab] + 1e-7;
-  const verbs: Record<Action, string> = {
-    deposit: 'Post shares',
-    borrow: 'Borrow USDC',
-    repay: 'Repay USDC',
-    withdraw: 'Withdraw shares',
   };
 
   return (
     <div className="actions">
-      <div className="tabs" role="tablist">
+      <div className="seg" role="tablist" aria-label="Action">
         {(Object.keys(verbs) as Action[]).map((a) => (
-          <button
-            key={a}
-            role="tab"
-            aria-selected={tab === a}
-            className={tab === a ? 'active' : ''}
-            onClick={() => {
-              setTab(a);
-              setAmount('');
-            }}
-          >
+          <button key={a} role="tab" aria-selected={tab === a} className={tab === a ? 'on' : ''} onClick={() => (setTab(a), setAmount(''))}>
             {a[0].toUpperCase() + a.slice(1)}
           </button>
         ))}
       </div>
       <label className="amount">
-        <input
-          inputMode="decimal"
-          placeholder="0.00"
-          value={amount}
-          onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))}
-        />
+        <span className="sr-only">Amount in {unit}</span>
+        <input aria-label={`Amount in ${unit}`} inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} />
         <span className="unit">{unit}</span>
         <button className="link" onClick={() => setAmount(maxFor[tab].toFixed(4))}>
-          Max {num(maxFor[tab])}
+          Max {num(maxFor[tab], 2)}
         </button>
       </label>
-      <div className="preview">
+      <p className="preview">
         Health after: <Health h={value > 0 ? nextHealth : user.health} />
-      </div>
-      <button className="primary" disabled={!!busy || value <= 0 || tooMuch} onClick={submitAction}>
-        {busy === tab ? 'Waiting for signature and network…' : tooMuch ? 'Amount too high' : verbs[tab]}
+      </p>
+      <button className="primary wide" disabled={!!busy || value <= 0 || tooMuch} onClick={go}>
+        {busy === tab ? 'Waiting for signature and network…' : tooMuch ? 'More than you can ' + tab : verbs[tab]}
       </button>
     </div>
   );

@@ -25,3 +25,22 @@ export function navParamsScVal(p: NavParams): xdr.ScVal {
   fields.sort(([a], [b]) => (a < b ? -1 : 1));
   return xdr.ScVal.scvMap(fields.map(([k, v]) => entry(k, v)));
 }
+
+export interface PrintArg {
+  asset: string;
+  nav: bigint;
+  apy_bps: number;
+  nav_time: number;
+}
+
+/** Encode one oracle `Print` struct (keys sorted). */
+export function printScVal(p: PrintArg): xdr.ScVal {
+  return xdr.ScVal.scvMap([
+    entry('apy_bps', nativeToScVal(p.apy_bps, { type: 'u32' })),
+    entry('asset', new Address(p.asset).toScVal()),
+    entry('nav', nativeToScVal(p.nav, { type: 'i128' })),
+    entry('nav_time', nativeToScVal(p.nav_time, { type: 'u64' })),
+  ]);
+}
+
+export const printsScVal = (prints: PrintArg[]): xdr.ScVal => xdr.ScVal.scvVec(prints.map(printScVal));

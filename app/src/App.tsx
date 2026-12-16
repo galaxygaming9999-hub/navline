@@ -1,18 +1,13 @@
-import { useCallback, useState } from 'react';
-import { D, FUND_CODE, explorer } from './config';
-import { short } from './lib/format';
-import { useMarket } from './lib/useMarket';
-import {
-  connectExtension,
-  createDemoWallet,
-  disconnect,
-  forgetDemoWallet,
-  savedDemoWallet,
-  type Wallet,
-} from './lib/wallet';
-import { OraclePanel } from './components/OraclePanel';
-import { PoolPanel } from './components/PoolPanel';
-import { PositionPanel } from './components/PositionPanel';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { D, FAUCET, MARKETS, explorer, type Market } from './config';
+import { short, usdShort } from './lib/format';
+import { quoteOf } from './lib/oracle';
+import { isOpen, venueOf } from './lib/schedule';
+import { useBoard } from './lib/useBoard';
+import { connectExtension, createDemoWallet, disconnect, forgetDemoWallet, savedDemoWallet, type Wallet } from './lib/wallet';
+import { Board } from './components/Board';
+import { MarketPage } from './components/MarketPage';
+import { WeekClock } from './components/WeekClock';
 
 interface Toast {
   id: number;
@@ -21,11 +16,26 @@ interface Toast {
   kind: 'ok' | 'err';
 }
 
+const route = () => {
+  const mm = location.hash.match(/^#\/m\/([A-Za-z0-9]+)/);
+  return mm ? MARKETS.find((m) => m.code === mm[1]) : undefined;
+};
+
 export default function App() {
   const [wallet, setWallet] = useState<Wallet | undefined>(() => savedDemoWallet());
   const [connecting, setConnecting] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
-  const { oracle, pool, user, error, loading, refresh } = useMarket(wallet?.address);
+  const [market, setMarket] = useState<Market | undefined>(route);
+  const { feeds, pools, error } = useBoard();
+
+  useEffect(() => {
+    const on = () => {
+      setMarket(route());
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
 
   const notify = useCallback((msg: string, hash?: string, kind: 'ok' | 'err' = 'ok') => {
     const id = Date.now() + Math.random();
@@ -51,21 +61,52 @@ export default function App() {
     setWallet(undefined);
   };
 
+  const totals = useMemo(() => {
+    let supplied = 0;
+    let borrowed = 0;
+    for (const p of pools.values()) {
+      supplied += p.supplied;
+      borrowed += p.borrowed;
+    }
+    const now = Date.now() / 1000;
+    const open = MARKETS.filter((m) => venueOf(m.kind) !== 'fund' && isOpen(venueOf(m.kind), now)).length;
+    const carried = feeds ? MARKETS.filter((m) => quoteOf(feeds.get(m.token), now).status === 'carried').length : 0;
+    return { supplied, borrowed, open, carried };
+  }, [pools, feeds]);
+
+  const connectPrompt = (
+    <section className="panel connect">
+      <h2>Borrow against {market ? market.code : 'any market'}</h2>
+      <p>
+        Use a demo wallet, a throwaway testnet key kept in this browser, or connect a Stellar wallet set to testnet. You’ll
+        get test tokens from the faucet, post them, and borrow USDC.
+      </p>
+      <div className="row">
+        <button className="primary" disabled={connecting} onClick={() => connect('demo')}>
+          {connecting ? 'Setting up…' : 'Try with a demo wallet'}
+        </button>
+        <button disabled={connecting} onClick={() => connect('extension')}>
+          Connect wallet
+        </button>
+      </div>
+    </section>
+  );
+
   return (
     <div className="page">
       <header className="top">
-        <div className="brand">
-          <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden>
-            <rect width="32" height="32" rx="7" fill="currentColor" />
-            <path d="M7 22 L13 14 L18 18 L25 9" stroke="var(--paper)" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <a className="brand" href="#/">
+          <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden>
+            <rect width="32" height="32" rx="8" className="brand-mark" />
+            <path d="M6 20h7l3-8 3 12 3-6h4" className="brand-line" />
           </svg>
-          <span>Navline</span>
-          <span className="tag">Testnet</span>
-        </div>
+          Navline
+        </a>
+        <span className="pill">Stellar testnet</span>
         <div className="wallet">
           {wallet ? (
             <>
-              <span className="mono">{short(wallet.address)}</span>
+              <span className="addr">{short(wallet.address)}</span>
               <button className="ghost" onClick={signOut}>
                 {wallet.kind === 'demo' ? 'Discard demo wallet' : 'Disconnect'}
               </button>
@@ -83,52 +124,67 @@ export default function App() {
         </div>
       </header>
 
-      <section className="hero">
-        <h1>Borrow against your T-bill fund without selling it.</h1>
-        <p>
-          Post tokenized money-market fund shares as collateral in a Blend lending pool and borrow USDC. Your shares keep
-          earning. Navline’s NAV oracle keeps a once-a-day fund price usable through weekends and holidays, valuing it
-          more cautiously the longer it goes without an update.
-        </p>
-      </section>
+      {error && <p className="banner err">Could not reach Stellar testnet: {error}</p>}
+      {!FAUCET && <p className="banner">This deployment has no faucet yet: run npm run add-markets.</p>}
 
-      {error && <div className="banner err">Couldn’t load testnet data: {error}</div>}
-      {loading && !oracle && <div className="banner">Loading pool and oracle from testnet…</div>}
-
-      {oracle && pool && (
-        <main className="grid">
-          <div className="col">
-            {wallet ? (
-              <PositionPanel wallet={wallet} user={user} pool={pool} oracle={oracle} onDone={refresh} notify={notify} />
-            ) : (
-              <section className="card position empty">
-                <h2>Your position</h2>
-                <p>
-                  Connect a Stellar wallet set to <b>testnet</b>, or use a demo wallet: a throwaway testnet key kept in
-                  this browser. The demo walks you through funding, the issuer allowlist, posting {FUND_CODE} shares and
-                  borrowing.
-                </p>
-              </section>
-            )}
-            <PoolPanel p={pool} />
-          </div>
-          <div className="col">
-            <OraclePanel o={oracle} />
-          </div>
-        </main>
+      {market ? (
+        <MarketPage m={market} wallet={wallet} connectPrompt={connectPrompt} notify={notify} />
+      ) : (
+        <>
+          <section className="hero">
+            <div className="hero-copy">
+              <h1>Borrow dollars against stocks, gold and T-bills without selling them.</h1>
+              <p>
+                Post tokenized assets as collateral in a Blend lending pool and borrow USDC. Real-world markets close at night,
+                on weekends and on holidays, and lending protocols freeze when prices stop. Navline’s oracle keeps each price
+                usable through the gap, valuing it more cautiously the longer the market stays shut.
+              </p>
+              <dl className="totals">
+                <div>
+                  <dt>Lent across {MARKETS.length} pools</dt>
+                  <dd>{pools.size ? usdShort(totals.supplied) : '…'}</dd>
+                </div>
+                <div>
+                  <dt>Borrowed</dt>
+                  <dd>{pools.size ? usdShort(totals.borrowed) : '…'}</dd>
+                </div>
+                <div>
+                  <dt>Markets trading now</dt>
+                  <dd>
+                    {totals.open} of {MARKETS.length - 1}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Prices being carried</dt>
+                  <dd>{feeds ? totals.carried : '…'}</dd>
+                </div>
+              </dl>
+            </div>
+            <WeekClock />
+          </section>
+          <Board feeds={feeds} pools={pools} onOpen={(m) => (location.hash = `#/m/${m.code}`)} />
+        </>
       )}
 
       <footer className="foot">
         <p>
-          <b>What’s real and what’s simulated.</b> The lending pool runs Blend v2’s official contract code, deployed as a
-          private instance on testnet. {FUND_CODE} is a mock fund token with the same allowlist and clawback flags as real
-          ones. A script stands in for the issuer’s daily NAV. Not audited; testnet only.
+          <b>What’s real and what’s simulated.</b> Every pool runs Blend v2’s official contract code, deployed as a private
+          instance on Stellar testnet. The tokens are mocks issued for this demo. Stock, ETF and commodity prices are real,
+          copied on chain by a relayer every 30 minutes; the T-bill fund’s NAV is published by a script standing in for the
+          issuer. Not audited. Testnet only.
         </p>
         <p className="links">
-          <a href={explorer.contract(D.contracts.pool)} target="_blank" rel="noreferrer">Pool</a>
-          <a href={explorer.contract(D.contracts.navOracle)} target="_blank" rel="noreferrer">NAV oracle</a>
-          <a href={explorer.contract(D.tokens.fund)} target="_blank" rel="noreferrer">{FUND_CODE} token</a>
-          <a href={explorer.tx(D.transactions.demoBorrow)} target="_blank" rel="noreferrer">First loan</a>
+          <a href={explorer.contract(D.contracts.navOracle)} target="_blank" rel="noreferrer">
+            Oracle contract
+          </a>
+          {FAUCET && (
+            <a href={explorer.contract(FAUCET)} target="_blank" rel="noreferrer">
+              Faucet contract
+            </a>
+          )}
+          <a href="https://github.com/galaxygaming9999-hub/navline" target="_blank" rel="noreferrer">
+            Source on GitHub
+          </a>
         </p>
       </footer>
 
@@ -138,7 +194,7 @@ export default function App() {
             <span>{t.msg}</span>
             {t.hash && (
               <a href={explorer.tx(t.hash)} target="_blank" rel="noreferrer">
-                View transaction ↗
+                View transaction
               </a>
             )}
           </div>
