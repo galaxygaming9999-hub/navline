@@ -4,6 +4,10 @@ Instructions for judges and coding agents. The README has the full story.
 
 ## Run the app
 
+Hosted: https://galaxygaming9999-hub.github.io/navline/ (rebuilt from `main` on every push).
+
+Locally:
+
 Requirements: Node.js >= 22.12. No keys, no environment variables, no deploy needed.
 
 ```bash

@@ -7,6 +7,9 @@ T-bill fund and more. Post the asset, borrow USDC, keep your position. Every poo
 piece is an **oracle that keeps real-world prices usable while their markets are closed**, so loans don't freeze every
 night and weekend.
 
+**Try it: https://galaxygaming9999-hub.github.io/navline/**. Click "Try with a demo wallet", pick a market, and the
+faucet gives you test tokens. No install or wallet extension needed.
+
 Built for **Stellar Hacks: Full Orbit**. Everything here was written during the hackathon (from 14 Dec 2026).
 
 ## Who it's for
