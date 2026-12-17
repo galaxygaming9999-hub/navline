@@ -238,7 +238,7 @@ function Actions({ m, user, state, wallet, busy, run }: { m: Market; user: UserS
 
   return (
     <div className="actions">
-      <div className="seg" role="tablist" aria-label="Action">
+      <div className="seg" role="tablist" aria-label="Action" style={{ ['--i' as string]: (Object.keys(verbs) as Action[]).indexOf(tab) }}>
         {(Object.keys(verbs) as Action[]).map((a) => (
           <button key={a} role="tab" aria-selected={tab === a} className={tab === a ? 'on' : ''} onClick={() => (setTab(a), setAmount(''))}>
             {a[0].toUpperCase() + a.slice(1)}

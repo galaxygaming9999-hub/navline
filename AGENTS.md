@@ -37,5 +37,5 @@ cargo test          # oracle and faucet unit tests (needs Rust)
 ## What is mocked
 
 Every collateral token (mTSLA, mGOLD, NVTB, …), the test USDC/BLND, and the T-bill fund's daily NAV (a script). Market
-prices are real (Yahoo Finance, copied on chain every 30 minutes). The pools run Blend v2's official wasm as a private
+prices are real (Yahoo Finance, copied on chain every 5 minutes). The pools run Blend v2's official wasm as a private
 instance on testnet. See "What's real, what's simulated" in the README.

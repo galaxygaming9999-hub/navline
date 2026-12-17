@@ -11,6 +11,7 @@
   "dependencies": {
     "@blend-capital/blend-sdk": "4.0.0",
     "@creit.tech/stellar-wallets-kit": "2.8.0",
+    "@fontsource-variable/mona-sans": "^5.3.1",
     "@stellar/stellar-sdk": "17.4.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

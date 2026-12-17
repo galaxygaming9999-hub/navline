@@ -74,7 +74,7 @@ would freeze the pool and what Navline's price will be when trading resumes.
 |---|---|
 | Oracle and faucet contracts | **Real**, deployed on testnet. 25 + 5 unit tests |
 | 31 lending pools | **Real Blend v2 code**: the official v2 wasm already on testnet, run as a **private Blend instance** (own factory, backstop and emitter), because Blend's shared testnet pool needs about 100k BLND + 100k USDC to activate. This follows Blend's own `blend-utils` mock setup. |
-| Stock, ETF and commodity **prices** | **Real.** A relayer (`npm run publish-prices`, a GitHub Action every 30 minutes) copies the latest regular-session price on chain, and only when it has changed, so closed markets show the carry live. Source: Yahoo Finance's public chart endpoint, fine for a testnet demo, not for real loans. |
+| Stock, ETF and commodity **prices** | **Real.** A relayer (`npm run publish-prices`, run by a GitHub Action that publishes every 5 minutes) copies the latest regular-session price on chain, and only when it has changed, so closed markets show the carry live. Source: Yahoo Finance's public chart endpoint, fine for a testnet demo, not for real loans. |
 | Collateral **tokens** (`mTSLA`, `mGOLD`, …) | **Mocks** issued for the demo. Real tokenized stocks aren't on Stellar testnet. |
 | T-bill fund `NVTB` | **Mock**, with `AUTH_REQUIRED`, `AUTH_REVOCABLE` and clawback like real fund tokens (for example BENJI or WTGXX). Its daily NAV is published by a script standing in for the issuer (a GitHub Action on weekdays). |
 | Test tokens for users | An on-chain **faucet contract** is the admin of every mock token: it mints about $10k of any asset and 1,000 USDC to anyone, once an hour per token, and allowlists NVTB holders. No server or key needed. |

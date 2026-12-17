@@ -79,7 +79,7 @@ export function MarketPage({ m, wallet, connectPrompt, notify }: Props) {
                   {m.kind === 'fund' ? (
                     <li>The NAV accrues at the declared yield, capped at {state.feed.params.max_apy_bps / 100}% a year.</li>
                   ) : (
-                    <li>Prices come from a relayer that reads the market every 30 minutes and publishes only new trades.</li>
+                    <li>Prices come from a relayer that reads the market every 5 minutes and publishes only new trades.</li>
                   )}
                 </ul>
                 <a href={explorer.contract(D.contracts.navOracle)} target="_blank" rel="noreferrer">

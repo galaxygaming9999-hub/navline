@@ -23,7 +23,7 @@ selling them.
 | `contracts/nav-oracle` | A SEP-40 price feed that Blend reads directly. It stores each price as signed by its publisher and carries it forward safely while the market is closed. |
 | Blend v2 pools (`deploy/`) | **One isolated pool per asset** (31 on testnet), each running Blend's audited v2 code, with the asset as collateral and USDC to borrow. A crash in one market can't reach lenders in another. |
 | Risk profiles (`deploy/src/markets.ts`) | Collateral factor, jump guard and haircut per asset class: 80% for gold and T-bills down to 50% for high-volatility stocks. |
-| Price relayer (`deploy/src/publish-prices.ts`) | Copies the latest regular-session price of each stock, ETF and commodity on chain every 30 minutes, and only when it has changed. |
+| Price relayer (`deploy/src/publish-prices.ts`) | Copies the latest regular-session price of each stock, ETF and commodity on chain every 5 minutes, and only when it has changed. GitHub delays and skips scheduled jobs, so each run loops for about 6 hours with the next one queued behind it. |
 | `contracts/faucet` | Testnet only. The admin of every mock token: mints a test amount to anyone (once an hour per token) and allowlists holders of the permissioned fund token. No key needed to use the app. |
 | `app/` | The web app: a board of every market, then per market the price story and a borrow panel. |
 
@@ -78,3 +78,21 @@ Prices use 14 decimals and are quoted in USD (`Asset::Other("USD")`), the same a
   sources that agree within a band.
 - **Market hours in the app are approximate**: main NYSE and CME holidays only.
 - The contracts are not audited. Testnet only.
+
+## Visual design
+
+- **Quality bar:** a judge sees in ten seconds why loans freeze when markets close, then borrows against Tesla in under a
+  minute, on a phone.
+- **Type:** Mona Sans (self-hosted, variable). The width axis does the work: expanded and heavy (112–118%, 750–800) for
+  headlines and prices, normal width for running text. Tabular figures only in number columns.
+- **Colour** (tokens in `app/src/styles.css`, contrast on white): text `#111a33` 17.2:1, muted `#46506b` 8.0:1, faint
+  `#5d6680` 5.7:1, accent cobalt `#2448d8` 7.0:1 (the main action and the carried-price line only), open `#08795a`
+  5.4:1, carried `#8f5200` 6.2:1 (a status colour), stopped `#b42318` 6.6:1. On the dark week-clock board `#0f1730`:
+  text 15.0:1, muted 8.0:1, open bars 9.3:1, NAV dots 7.8:1, stale hatch 7.0:1.
+- **The one bold element:** the week clock, a dark departures board showing when each market trades and where a plain
+  feed would be over 24 hours old (hatched). Live totals sit in a sentence under it, not in stat tiles.
+- **The one highlight:** the "carry stroke" under *without selling them*, flat then sloping down like a carried price.
+- **Shape and space:** radii 8 / 12 / 20; spacing 4 to 96 on one scale.
+- **Motion:** the clock's bars draw in once on load; buttons press to 97%; the action switcher's thumb slides; toasts
+  rise 12px. All removed under `prefers-reduced-motion`. The header is a translucent layer that turns solid under
+  `prefers-reduced-transparency`.

@@ -16,6 +16,16 @@ interface Toast {
   kind: 'ok' | 'err';
 }
 
+const routeCode = () => {
+  const raw = location.hash.match(/^#\/m\/([^/?#]+)/)?.[1];
+  if (!raw) return undefined;
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw; // a malformed link such as #/m/%%%
+  }
+};
+
 const route = () => {
   const mm = location.hash.match(/^#\/m\/([A-Za-z0-9]+)/);
   return mm ? MARKETS.find((m) => m.code === mm[1]) : undefined;
@@ -95,6 +105,7 @@ export default function App() {
   return (
     <div className="page">
       <header className="top">
+        <div className="top-inner">
         <a className="brand" href="#/">
           <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden>
             <rect width="32" height="32" rx="8" className="brand-mark" />
@@ -122,46 +133,52 @@ export default function App() {
             </>
           )}
         </div>
+        </div>
       </header>
 
       {error && <p className="banner err">Could not reach Stellar testnet: {error}</p>}
       {!FAUCET && <p className="banner">This deployment has no faucet yet: run npm run add-markets.</p>}
+
+      {!market && routeCode() && (
+        <p className="banner">
+          There’s no market called “{routeCode()}”. Pick one from the board below.
+        </p>
+      )}
 
       {market ? (
         <MarketPage key={market.code} m={market} wallet={wallet} connectPrompt={connectPrompt} notify={notify} />
       ) : (
         <>
           <section className="hero">
-            <div className="hero-copy">
-              <h1>Borrow dollars against stocks, gold and T-bills without selling them.</h1>
-              <p>
-                Post tokenized assets as collateral in a Blend lending pool and borrow USDC. Real-world markets close at night,
-                on weekends and on holidays, and lending protocols freeze when prices stop. Navline’s oracle keeps each price
-                usable through the gap, valuing it more cautiously the longer the market stays shut.
-              </p>
-              <dl className="totals">
-                <div>
-                  <dt>Lent across {MARKETS.length} pools</dt>
-                  <dd>{pools.size ? usdShort(totals.supplied) : '…'}</dd>
-                </div>
-                <div>
-                  <dt>Borrowed</dt>
-                  <dd>{pools.size ? usdShort(totals.borrowed) : '…'}</dd>
-                </div>
-                <div>
-                  <dt>Markets trading now</dt>
-                  <dd>
-                    {totals.open} of {MARKETS.length - 1}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Prices being carried</dt>
-                  <dd>{feeds ? totals.carried : '…'}</dd>
-                </div>
-              </dl>
-            </div>
-            <WeekClock />
+            <h1>
+              Borrow dollars against stocks, gold and T-bills <span className="carry">without selling them</span>.
+            </h1>
+            <p>
+              Post a tokenized asset as collateral in its own Blend lending pool and borrow USDC. Markets close at night, at
+              weekends and on holidays, and lending pools freeze when prices stop. Navline’s oracle keeps each price usable
+              through the gap, valuing it more cautiously the longer the market stays shut.
+            </p>
           </section>
+          <WeekClock>
+            <p className="wc-status">
+              Right now {totals.open} of {MARKETS.length - 1} markets are trading
+              {feeds ? (
+                <>
+                  {' '}and <b className={totals.carried ? 'is-carried' : undefined}>{totals.carried}</b>{' '}
+                  {totals.carried === 1 ? 'price is' : 'prices are'} being carried
+                </>
+              ) : null}
+              .{' '}
+              {pools.size ? (
+                <>
+                  <b>{usdShort(totals.supplied)}</b> is lent across {MARKETS.length} pools, <b>{usdShort(totals.borrowed)}</b> of it
+                  borrowed.
+                </>
+              ) : (
+                'Loading pools…'
+              )}
+            </p>
+          </WeekClock>
           <Board feeds={feeds} pools={pools} onOpen={(m) => (location.hash = `#/m/${m.code}`)} />
         </>
       )}
@@ -170,7 +187,7 @@ export default function App() {
         <p>
           <b>What’s real and what’s simulated.</b> Every pool runs Blend v2’s official contract code, deployed as a private
           instance on Stellar testnet. The tokens are mocks issued for this demo. Stock, ETF and commodity prices are real,
-          copied on chain by a relayer every 30 minutes; the T-bill fund’s NAV is published by a script standing in for the
+          copied on chain by a relayer every 5 minutes; the T-bill fund’s NAV is published by a script standing in for the
           issuer. Not audited. Testnet only. Company names and logos (from Simple Icons) are trademarks of their owners and
           only identify what each mock token tracks; Navline is not affiliated with or endorsed by them.
         </p>
