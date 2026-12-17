@@ -1,19 +1,29 @@
 # Price relayer for the stock, ETF and commodity markets. Publishes only prices that changed
-# since the last run, so while a market is closed the oracle's weekend carry is what you see.
+# since the last pass, so while a market is closed the oracle's weekend carry is what you see.
+#
+# GitHub starts scheduled runs late or skips them under load, so a 30-minute cron alone left
+# prices hours old. Instead each run loops for ~5h45m, publishing every 5 minutes, and the
+# hourly cron keeps one run queued behind it (concurrency below) to take over when it ends.
+# No runs on Saturdays (UTC), when every market is shut.
 name: Publish market prices
 
 on:
   schedule:
-    - cron: '*/30 * * * *'
+    - cron: '7 * * * 0-5'
   workflow_dispatch:
+    inputs:
+      loop_minutes:
+        description: Minutes to keep publishing (0 = one pass)
+        default: '0'
 
 concurrency:
-  group: issuer-key # shared with publish-nav.yml: both sign with the issuer key
+  group: publish-prices
   cancel-in-progress: false
 
 jobs:
   publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,3 +33,5 @@ jobs:
       - run: npm run publish-prices
         env:
           NAVLINE_ISSUER_SECRET: ${{ secrets.NAVLINE_ISSUER_SECRET }}
+          LOOP_MINUTES: ${{ github.event_name == 'schedule' && '345' || inputs.loop_minutes }}
+          INTERVAL_SECONDS: '300'

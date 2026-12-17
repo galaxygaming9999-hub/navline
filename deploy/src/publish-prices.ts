@@ -1,4 +1,4 @@
-// Price relayer for the market feeds. Run on a schedule (GitHub Actions, every 30 minutes).
+// Price relayer for the market feeds. Run on a schedule (GitHub Actions; loops every 5 minutes).
 //
 // For each market it reads the latest regular-session price and publishes it only if it is
 // newer than the price on chain. While a market is closed nothing new is published, so the
@@ -99,7 +99,31 @@ async function main() {
   if (failures) throw new Error(`${failures} step(s) failed; see above.`);
 }
 
-main().catch((e) => {
+// One pass by default. With LOOP_MINUTES set (the GitHub workflow), repeat every
+// INTERVAL_SECONDS until the time is up: GitHub starts scheduled runs late or skips them,
+// so one long run that publishes every few minutes keeps prices fresh. A failed pass is
+// logged and retried on the next one.
+async function loop() {
+  const minutes = Number(process.env.LOOP_MINUTES ?? 0);
+  if (!(minutes > 0)) return main();
+  const interval = Number(process.env.INTERVAL_SECONDS ?? 300) * 1000;
+  const end = Date.now() + minutes * 60_000;
+  let failedPasses = 0;
+  for (let pass = 1; ; pass++) {
+    console.log(`--- pass ${pass}, ${new Date().toISOString()}`);
+    try {
+      await main();
+    } catch (e: any) {
+      failedPasses++;
+      console.error('pass failed:', e.message ?? e);
+    }
+    if (Date.now() + interval > end) break;
+    await new Promise((r) => setTimeout(r, interval));
+  }
+  console.log(`Loop finished, ${failedPasses} failed pass(es).`);
+}
+
+loop().catch((e) => {
   console.error('publish-prices failed:', e.message ?? e);
   process.exit(1);
 });
