@@ -128,7 +128,7 @@ export default function App() {
       {!FAUCET && <p className="banner">This deployment has no faucet yet: run npm run add-markets.</p>}
 
       {market ? (
-        <MarketPage m={market} wallet={wallet} connectPrompt={connectPrompt} notify={notify} />
+        <MarketPage key={market.code} m={market} wallet={wallet} connectPrompt={connectPrompt} notify={notify} />
       ) : (
         <>
           <section className="hero">
@@ -171,7 +171,8 @@ export default function App() {
           <b>What’s real and what’s simulated.</b> Every pool runs Blend v2’s official contract code, deployed as a private
           instance on Stellar testnet. The tokens are mocks issued for this demo. Stock, ETF and commodity prices are real,
           copied on chain by a relayer every 30 minutes; the T-bill fund’s NAV is published by a script standing in for the
-          issuer. Not audited. Testnet only.
+          issuer. Not audited. Testnet only. Company names and logos (from Simple Icons) are trademarks of their owners and
+          only identify what each mock token tracks; Navline is not affiliated with or endorsed by them.
         </p>
         <p className="links">
           <a href={explorer.contract(D.contracts.navOracle)} target="_blank" rel="noreferrer">

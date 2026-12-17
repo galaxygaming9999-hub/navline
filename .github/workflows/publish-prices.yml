@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: publish-prices
+  group: issuer-key # shared with publish-nav.yml: both sign with the issuer key
   cancel-in-progress: false
 
 jobs:

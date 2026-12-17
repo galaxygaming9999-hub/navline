@@ -104,7 +104,14 @@ table.markets { width: 100%; border-collapse: collapse; }
 
 .ticker { display: inline-grid; place-items: center; font: 700 11px var(--display); letter-spacing: 0.02em; color: #fff; border-radius: 9px; flex: none; }
 .ticker-sm { width: 40px; height: 40px; }
-.ticker-lg { width: 64px; height: 64px; font-size: 16px; border-radius: 14px; }
+.ticker-lg { width: 64px; height: 64px; font-size: 17px; border-radius: 14px; }
+.ticker svg { width: 56%; height: 56%; }
+.ticker-len-4 { font-size: 10px; letter-spacing: 0; }
+.ticker-len-5, .ticker-len-6 { font-size: 9px; letter-spacing: 0; }
+.ticker-lg.ticker-len-4 { font-size: 15px; }
+.ticker-lg.ticker-len-5 { font-size: 13px; }
+.ticker-len-1, .ticker-len-2 { font-size: 17px; }
+.ticker-lg.ticker-len-1, .ticker-lg.ticker-len-2 { font-size: 26px; }
 .ticker-stock { background: var(--ink); }
 .ticker-etf { background: var(--cobalt); }
 .ticker-metal { background: #9a7b2f; }

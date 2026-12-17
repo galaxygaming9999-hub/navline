@@ -1,6 +1,6 @@
 // One market's pool, price history and (with a wallet) the user's position.
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { xdr } from '@stellar/stellar-sdk';
 import { PoolV2, PositionsEstimate } from '@blend-capital/blend-sdk';
 import { D, FAUCET, NETWORK, USDC_ASSET, assetOf, type Market } from '../config';
@@ -23,6 +23,8 @@ export interface UserState {
   effectiveDebtUsd: number;
   availableUsdc: number;
   health: number | null;
+  /** False when the oracle has no usable price, so the pool would refuse borrows and withdrawals. */
+  priceOk: boolean;
   canClaimToken: boolean;
   canClaimUsdc: boolean;
 }
@@ -42,14 +44,20 @@ export function useMarket(m: Market, address?: string) {
   const [state, setState] = useState<MarketState>();
   const [user, setUser] = useState<UserState>();
   const [error, setError] = useState<string>();
+  // Only the newest refresh may write state, so a slow response for another market or from
+  // before a transaction never overwrites fresher data.
+  const seq = useRef(0);
 
   const refresh = useCallback(async () => {
+    const id = ++seq.current;
+    const stale = () => id !== seq.current;
     try {
       const [feeds, p, prices] = await Promise.all([
         loadFeeds([m.token]),
         PoolV2.load(NETWORK, m.pool!),
         view<any[] | undefined>(D.contracts.navOracle, 'prices', stellarAsset(m.token), xdr.ScVal.scvU32(30)).catch(() => undefined),
       ]);
+      if (stale()) return;
       const feed = feeds.get(m.token);
       const usdcRes = p.reserves.get(D.tokens.usdc)!;
       const coll = p.reserves.get(m.token)!;
@@ -70,6 +78,7 @@ export function useMarket(m: Market, address?: string) {
         FAUCET ? view<boolean>(FAUCET, 'can_claim', addr(address), addr(m.token)).catch(() => true) : Promise.resolve(false),
         FAUCET ? view<boolean>(FAUCET, 'can_claim', addr(address), addr(D.tokens.usdc)).catch(() => true) : Promise.resolve(false),
       ]);
+      if (stale()) return;
       const collateral = u.getCollateralFloat(coll);
       const debt = u.getLiabilitiesFloat(usdcRes);
       let borrowLimitUsd = 0;
@@ -82,6 +91,9 @@ export function useMarket(m: Market, address?: string) {
         price = Number(oracle.getPrice(m.token) ?? 0n) / 10 ** oracle.decimals;
       }
       const headroom = Math.max(0, borrowLimitUsd - effectiveDebtUsd);
+      // Blend stops borrowing at the reserve's max utilization, not at 100%.
+      const maxUtil = (usdcRes.config.max_util ?? 1e7) / 1e7;
+      const liquidity = Math.max(0, usdcRes.totalSupplyFloat() * maxUtil - usdcRes.totalLiabilitiesFloat());
       setUser({
         balances,
         token: balances.lines.get(lineKey(assetOf(m))),
@@ -91,13 +103,15 @@ export function useMarket(m: Market, address?: string) {
         collateralUsd: collateral * price,
         borrowLimitUsd,
         effectiveDebtUsd,
-        availableUsdc: Math.min(headroom / usdcRes.getLiabilityFactor(), usdcRes.totalSupplyFloat() - usdcRes.totalLiabilitiesFloat()),
+        availableUsdc: oracle ? Math.min(headroom / usdcRes.getLiabilityFactor(), liquidity) : 0,
+        priceOk: !!oracle,
         health: effectiveDebtUsd > 0 ? borrowLimitUsd / effectiveDebtUsd : null,
         canClaimToken: claimToken,
         canClaimUsdc: claimUsdc,
       });
       setError(undefined);
     } catch (e: any) {
+      if (stale()) return;
       setError(e?.message ?? String(e));
     }
   }, [m, address]);

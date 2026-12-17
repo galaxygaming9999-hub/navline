@@ -29,7 +29,7 @@ export function summarize(p: PoolV2, m: Market): PoolSummary {
     borrowApr: usdc.borrowApr,
     supplyApr: usdc.supplyApr,
     collateral: coll ? coll.totalSupplyFloat() : 0,
-    liquidity: usdc.totalSupplyFloat() - usdc.totalLiabilitiesFloat(),
+    liquidity: Math.max(0, usdc.totalSupplyFloat() * ((usdc.config.max_util ?? 1e7) / 1e7) - usdc.totalLiabilitiesFloat()),
   };
 }
 

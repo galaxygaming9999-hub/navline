@@ -36,11 +36,24 @@ async function main() {
   if (failed.length) console.warn(`No price for: ${failed.join(', ')}`);
 
   const now = Math.floor(Date.now() / 1000);
+  let failures = 0;
   const prints: (PrintArg & { code: string; note: string })[] = [];
   for (const m of markets) {
     const q = quotes.get(m.yahoo!);
     if (!q) continue;
-    const last = await view<NavRecord | undefined>(d.contracts.navOracle, 'latest_nav', addr(m.token));
+    // Yahoo reports 0 or junk for halted or delisted symbols: never publish that.
+    if (!(Number.isFinite(q.price) && q.price > 0 && Number.isFinite(q.time))) {
+      console.warn(`  ${m.code.padEnd(8)} skipped: bad quote ${q.price}`);
+      continue;
+    }
+    let last: NavRecord | undefined;
+    try {
+      last = await view<NavRecord | undefined>(d.contracts.navOracle, 'latest_nav', addr(m.token));
+    } catch (e: any) {
+      console.warn(`  ${m.code.padEnd(8)} skipped: could not read the feed (${e.message ?? e})`);
+      failures++;
+      continue;
+    }
     const lastTime = last ? Number(last.nav_time) : 0;
     const navTime = Math.min(q.time, now - 5);
     if (navTime <= lastTime) continue; // market closed since the last print
@@ -65,16 +78,25 @@ async function main() {
     console.log('Nothing to publish: no market has traded since the last run.');
     return;
   }
+  let published = 0;
   for (let i = 0; i < prints.length; i += PRINTS_PER_TX) {
     const chunk = prints.slice(i, i + PRINTS_PER_TX);
     chunk.forEach((p) => console.log(`  ${p.code.padEnd(8)} ${(Number(p.nav) / 1e14).toFixed(4)}${p.note}`));
-    await send(
-      publisher,
-      [invoke(d.contracts.navOracle, 'publish_batch', addr(publisher.publicKey()), printsScVal(chunk))],
-      `publish ${chunk.length} prices`,
-    );
+    try {
+      await send(
+        publisher,
+        [invoke(d.contracts.navOracle, 'publish_batch', addr(publisher.publicKey()), printsScVal(chunk))],
+        `publish ${chunk.length} prices`,
+      );
+      published += chunk.length;
+    } catch (e: any) {
+      // Keep going: one failed batch should not hold back the other markets.
+      console.error(`  batch failed: ${e.message ?? e}`);
+      failures++;
+    }
   }
-  console.log(`Published ${prints.length} of ${markets.length} market prices.`);
+  console.log(`Published ${published} of ${markets.length} market prices.`);
+  if (failures) throw new Error(`${failures} step(s) failed; see above.`);
 }
 
 main().catch((e) => {

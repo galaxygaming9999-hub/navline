@@ -26,10 +26,10 @@ export function price(v: number): string {
 
 /** Compact dollars for big totals: $1.2M, $250k. */
 export function usdShort(v: number): string {
-  if (v >= 1e6) return `$${(v / 1e6).toFixed(v >= 1e7 ? 1 : 2)}M`;
+  if (v >= 999.5e3) return `$${(v / 1e6).toFixed(v >= 1e7 ? 1 : 2)}M`;
   if (v >= 1e3) return `$${Math.round(v / 1e3)}k`;
   return usd(v, 0);
 }
 
 export const weekdayTime = (unix: number) =>
-  new Date(unix * 1000).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  new Date(unix * 1000).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });

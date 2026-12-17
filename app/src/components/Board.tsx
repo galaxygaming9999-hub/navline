@@ -14,13 +14,9 @@ const FILTERS: { id: Filter; label: string; kinds: MarketKind[] }[] = [
   { id: 'fund', label: 'T-bill fund', kinds: ['fund'] },
 ];
 
-export function Ticker({ m, size = 'sm' }: { m: Market; size?: 'sm' | 'lg' }) {
-  return (
-    <span className={`ticker ticker-${m.kind} ticker-${size}`} aria-hidden>
-      {m.ticker.length > 4 ? m.ticker.slice(0, 4) : m.ticker}
-    </span>
-  );
-}
+import { Ticker } from './Ticker';
+
+export { Ticker };
 
 /** "Open", "Closed, opens Mon 9:30 AM" or, for the fund, when the next NAV is due. */
 export function MarketHours({ m, now }: { m: Market; now: number }) {

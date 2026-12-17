@@ -182,7 +182,7 @@ function Summary({ m, user }: { m: Market; user: UserState }) {
       <div>
         <dt>Health</dt>
         <dd>
-          <Health h={user.health} />
+          {user.priceOk || user.debt === 0 ? <Health h={user.health} /> : <span className="health bad">Price unavailable</span>}
         </dd>
       </div>
     </dl>
@@ -199,7 +199,7 @@ function Actions({ m, user, state, wallet, busy, run }: { m: Market; user: UserS
     deposit: user.token?.balance ?? 0,
     borrow: Math.max(0, user.availableUsdc * 0.995),
     repay: Math.min(user.usdc?.balance ?? 0, user.debt * 1.0005),
-    withdraw: effDebt > 0 ? (perToken > 0 ? Math.max(0, user.collateral - (effDebt * 1.005) / perToken) : 0) : user.collateral,
+    withdraw: !user.priceOk && user.debt > 0 ? 0 : effDebt > 0 ? (perToken > 0 ? Math.max(0, user.collateral - (effDebt * 1.005) / perToken) : 0) : user.collateral,
   };
 
   // Health after the action, with the same factors Blend applies.
@@ -231,7 +231,8 @@ function Actions({ m, user, state, wallet, busy, run }: { m: Market; user: UserS
         submit(wallet, [
           pool.submit({ from: wallet.address, spender: wallet.address, to: wallet.address, requests: [{ ...req, amount: toUnits(value) }] }),
         ]),
-      `${done[tab]} ${num(value, 4)} ${unit}.`,
+      // Repay max sends a little extra for accruing interest; Blend refunds it, so report what was owed.
+      `${done[tab]} ${num(tab === 'repay' ? Math.min(value, user.debt) : value, 4)} ${unit}.`,
     ).then(() => setAmount(''));
   };
 
@@ -246,18 +247,40 @@ function Actions({ m, user, state, wallet, busy, run }: { m: Market; user: UserS
       </div>
       <label className="amount">
         <span className="sr-only">Amount in {unit}</span>
-        <input aria-label={`Amount in ${unit}`} inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} />
+        <input aria-label={`Amount in ${unit}`} inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => {
+            const next = cleanAmount(e.target.value);
+            if (next !== null) setAmount(next);
+          }} />
         <span className="unit">{unit}</span>
-        <button className="link" onClick={() => setAmount(maxFor[tab].toFixed(4))}>
-          Max {num(maxFor[tab], 2)}
+        <button className="link" onClick={() => setAmount(floorTo(maxFor[tab], 4))}>
+          Max {num(Number(floorTo(maxFor[tab], 2)), 2)}
         </button>
       </label>
       <p className="preview">
         Health after: <Health h={value > 0 ? nextHealth : user.health} />
       </p>
-      <button className="primary wide" disabled={!!busy || value <= 0 || tooMuch} onClick={go}>
+      <button className="primary wide" disabled={!!busy || value <= 0 || tooMuch || toUnits(value) === 0n} onClick={go}>
         {busy === tab ? 'Waiting for signature and network…' : tooMuch ? 'More than you can ' + tab : verbs[tab]}
       </button>
     </div>
   );
+}
+
+/** Keeps digits and one decimal point; a comma typed as the decimal separator counts as a point. */
+function cleanAmount(raw: string): string | null {
+  let v = raw.trim();
+  // Ignore keystrokes that aren't part of a plain number ("1e3", "-5", "$"), rather than
+  // silently turning them into a different amount.
+  if (/[^0-9.,\s]/.test(v)) return null;
+  if (!v.includes('.') && /^\d*,\d*$/.test(v)) v = v.replace(',', '.');
+  v = v.replace(/[^0-9.]/g, '');
+  const dot = v.indexOf('.');
+  if (dot >= 0) v = v.slice(0, dot + 1) + v.slice(dot + 1).replace(/\./g, '').slice(0, 7);
+  return v;
+}
+
+/** Rounds down, so a Max amount never exceeds what the chain will accept. */
+function floorTo(x: number, places: number): string {
+  const f = 10 ** places;
+  return (Math.floor(x * f + 1e-9) / f).toFixed(places);
 }
