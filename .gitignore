@@ -10,3 +10,8 @@ dist/
 test_snapshots/
 .secrets/
 wasm/
+
+# Local tool settings
+.claude/settings.local.json
+.impeccable/config.local.json
+.impeccable/hook.cache.json

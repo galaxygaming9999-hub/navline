@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carousel: Navline launch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --w: 1080px; --h: 1350px; --scale: .3; } /* slide size: change it here and in W, H below */
+  body { margin: 0; padding: 32px; background: #f2f3f5; font-family: system-ui, sans-serif; color: #111; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  .note { max-width: 70ch; margin: 0 0 24px; line-height: 1.5; }
+  .bar { display: flex; gap: 12px; margin: 0 0 24px; flex-wrap: wrap; }
+  .bar button { font: inherit; font-weight: 600; padding: 12px 18px; border: 0; background: #111; color: #fff; cursor: pointer; }
+  .board-wrap { display: flex; flex-wrap: wrap; gap: 20px; }
+  .cell { width: calc(var(--w) * var(--scale)); height: calc(var(--h) * var(--scale)); overflow: hidden; position: relative; }
+  .cell .slide { transform: scale(var(--scale)); transform-origin: 0 0; }
+  .cap { font-size: 13px; margin-top: 6px; }
+  /* Every slide: one fixed size, its own background, everything positioned inside it. */
+  .slide { width: var(--w); height: var(--h); position: relative; overflow: hidden; box-sizing: border-box; }
+  #out { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 32px; }
+  #out img { width: 216px; height: auto; display: block; }
+  #out a { font-size: 13px; }
+  /* YOUR SLIDE STYLES HERE */
+
+  @font-face { font-family: 'Mona Wide'; font-weight: 800; font-display: swap; src: url(https://fonts.gstatic.com/s/monasans/v4/o-0bIpQmx24alC5A4PNB6Ryxs2E_6n1iPPja5a7duw.woff2) format('woff2'); }
+  @font-face { font-family: 'Mona Wide'; font-weight: 700; font-display: swap; src: url(https://fonts.gstatic.com/s/monasans/v4/o-0bIpQmx24alC5A4PNB6Ryxs2E_6n1iPJ_a5a7duw.woff2) format('woff2'); }
+  .slide { font-family: 'Mona Sans', system-ui, sans-serif; }
+  .hatch { background: rgba(255,122,110,0.12) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14'%3E%3Cpath d='M-2 16 L16 -2 M-2 2 L2 -2 M12 16 L16 12' stroke='%23FF7A6E' stroke-width='2.4'/%3E%3C/svg%3E"); }
+  .frozen { font: 800 34px/1.15 'Mona Wide'; color: #FF9A90; background: #0F1730; padding: 14px 0; box-sizing: border-box; text-align: center; letter-spacing: -0.5px; }
+  .slide > * { position: absolute; }
+  .dark { background: #0F1730; color: #E7ECF7; }
+  .paper { background: #EEF1F6; color: #111A33; }
+  .cobalt { background: #2448D8; color: #fff; }
+  .logo { display: flex; align-items: center; gap: 14px; font: 800 34px 'Mona Wide'; letter-spacing: -0.5px; }
+  .hl { margin: 0; font: 800 76px/1.02 'Mona Wide'; letter-spacing: -2.2px; color: #111A33; }
+  .hl.light { color: #FFFFFF; }
+  .sub { margin: 0; font: 400 36px/1.35 'Mona Sans'; color: #46506B; }
+  .sub.light { color: #C9D2E8; }
+  .cobalt .sub.light { color: #E3E9FF; }
+  .fine { margin: 0; font: 400 24px/1.35 'Mona Sans'; color: #5D6680; }
+  .fine.light { color: #A3AEC8; }
+  .day { font: 600 28px 'Mona Sans'; color: #A3AEC8; text-align: center; }
+  .tag { font: 400 26px/1.25 'Mona Sans'; color: #FF9A90; width: 200px; }
+  .tag b { font-weight: 700; color: #FF7A6E; }
+  .swipe { display: flex; align-items: center; gap: 12px; font: 600 26px 'Mona Sans'; color: #8EA8FF; }
+  .pricetag { width: 740px; height: 600px; background: #FFFFFF; border-radius: 40px; box-shadow: 0 30px 60px -30px rgba(17,26,51,0.45); transform: rotate(-4deg); }
+  .pricetag > div { position: absolute; }
+  .pt-name { font: 800 56px 'Mona Wide'; color: #111A33; letter-spacing: -1.4px; }
+  .pt-code { font: 400 28px 'Mona Sans'; color: #5D6680; }
+  .pt-price { font: 800 120px 'Mona Wide'; color: #111A33; letter-spacing: -4px; }
+  .pt-row { font: 400 30px 'Mona Sans'; color: #46506B; }
+  .pt-row b { color: #111A33; font-weight: 700; }
+  .stamp { font: 800 92px 'Mona Wide'; color: #B42318; border: 10px solid #B42318; border-radius: 20px; padding: 6px 28px; transform: rotate(-16deg); letter-spacing: 2px; background: rgba(255,255,255,0.75); }
+  .lbl { line-height: 1.15; font: 700 32px 'Mona Wide'; white-space: nowrap; }
+  .axis { font: 600 26px 'Mona Sans'; color: #A3AEC8; }
+  .phone { width: 620px; height: 820px; background: #0F1730; border-radius: 72px; padding: 22px; box-sizing: border-box; box-shadow: 0 40px 80px -30px rgba(10,20,60,0.7); }
+  .screen { position: relative; width: 100%; height: 100%; background: #FFFFFF; border-radius: 52px; overflow: hidden; }
+  .screen > div { position: absolute; }
+  .ph-name { font: 800 52px 'Mona Wide'; color: #111A33; letter-spacing: -1.4px; }
+  .ph-sub { font: 400 26px 'Mona Sans'; color: #5D6680; }
+  .ph-row { left: 40px; right: 40px; display: flex; justify-content: space-between; font: 400 28px 'Mona Sans'; color: #46506B; border-bottom: 2px solid #E8EBF1; padding-bottom: 16px; }
+  .ph-row b { color: #111A33; font-weight: 700; }
+  .ph-seg { left: 40px; right: 40px; height: 72px; background: #F5F7FA; border-radius: 18px; display: flex; padding: 6px; box-sizing: border-box; }
+  .ph-seg i { flex: 1; font: 600 26px/60px 'Mona Sans'; color: #46506B; text-align: center; font-style: normal; border-radius: 13px; }
+  .ph-seg i.on { background: #FFFFFF; color: #111A33; box-shadow: 0 2px 6px rgba(17,26,51,0.12); }
+  .ph-btn { left: 40px; right: 40px; height: 80px; border-radius: 18px; background: #08795A; color: #fff; font: 700 28px/80px 'Mona Sans'; text-align: center; }
+  .ph-note { left: 40px; right: 40px; font: 400 26px/1.35 'Mona Sans'; color: #46506B; }
+  .board { width: 960px; height: 620px; background: #0A1024; border-radius: 32px; border: 3px solid #26304F; box-sizing: border-box; }
+  .board > div { position: absolute; left: 56px; right: 56px; }
+  .b-head { top: 44px; display: flex; justify-content: space-between; font: 600 26px 'Mona Sans'; color: #A3AEC8; }
+  .b-row { top: 110px; display: flex; justify-content: space-between; align-items: baseline; font: 800 64px 'Mona Wide'; color: #FFFFFF; letter-spacing: -1.6px; border-bottom: 3px solid #26304F; padding-bottom: 26px; }
+  .b-ok { font: 700 34px 'Mona Wide'; color: #3FD39B; letter-spacing: 0; }
+  .b-url { top: 262px; font: 800 66px/1.12 'Mona Wide'; color: #FFC46B; letter-spacing: -1.6px; }
+  .b-foot { top: 500px; font: 400 28px 'Mona Sans'; color: #C9D2E8; }
+
+</style>
+</head>
+<body>
+<h1>Navline launch carousel</h1>
+<p class="note">Six slides for X and the DoraHacks page. The story: real-world markets close, Stellar’s lending pools refuse prices older than 24 hours, so loans against stocks freeze every weekend. Navline carries the last price through the gap and trusts it a little less each day, across 31 isolated markets you can try on testnet. On X, post slides 1–4 in the first post and 5–6 in a reply.</p>
+<div class="bar">
+  <button id="all">Export all slides as PNG</button>
+</div>
+<div class="board-wrap">
+<figure style="margin:0">
+  <div class="cell">
+<div class="slide dark" data-name="01-hook">
+  <div class="logo" style="left:60px;top:56px"><div style="width:44px;height:44px;position:relative"><svg viewBox="0 0 32 32" style="width:100%;height:100%;display:block"><rect width="32" height="32" rx="8" fill="#FFFFFF"/><path d="M6 20h7l3-8 3 12 3-6h4" stroke="#0F1730" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span style="color:#E7ECF7">Navline</span></div>
+  <div class="day" style="left:60px;width:137px;top:300px">Mon</div><div class="day" style="left:197px;width:137px;top:300px">Tue</div><div class="day" style="left:334px;width:137px;top:300px">Wed</div><div class="day" style="left:471px;width:137px;top:300px">Thu</div><div class="day" style="left:609px;width:137px;top:300px">Fri</div><div class="day" style="left:746px;width:137px;top:300px">Sat</div><div class="day" style="left:883px;width:137px;top:300px">Sun</div>
+  <div style="position:absolute;left:746px;top:350px;width:274px;height:520px;border-radius:12px" class="hatch"></div>
+  <div class="frozen" style="left:746px;top:560px;width:274px">No price<br>until Monday</div>
+  <div style="position:absolute;left:60px;top:350px;width:960px;height:520px">
+    <svg viewBox="60 350 960 520" style="width:100%;height:100%;display:block">
+      <line x1="197" x2="197" y1="350" y2="870" stroke="#26304F" stroke-width="2"/><line x1="334" x2="334" y1="350" y2="870" stroke="#26304F" stroke-width="2"/><line x1="471" x2="471" y1="350" y2="870" stroke="#26304F" stroke-width="2"/><line x1="609" x2="609" y1="350" y2="870" stroke="#26304F" stroke-width="2"/><line x1="746" x2="746" y1="350" y2="870" stroke="#26304F" stroke-width="2"/><line x1="883" x2="883" y1="350" y2="870" stroke="#26304F" stroke-width="2"/>
+      <path d="M60.0 700.0 L74.0 688.0 L88.0 664.3 L102.0 674.5 L116.0 645.5 L130.0 647.9 L144.0 638.8 L158.0 608.7 L172.0 609.2 L186.0 577.8 L200.0 573.3 L214.0 544.0 L228.0 516.2 L242.0 511.0 L256.0 533.3 L270.0 507.7 L284.0 488.9 L298.0 497.5 L312.0 528.0 L326.0 533.2 L340.0 526.2 L354.0 558.6 L368.0 527.8 L382.0 552.1 L396.0 537.8 L410.0 513.6 L424.0 487.6 L438.0 474.6 L452.0 496.1 L466.0 474.4 L480.0 480.0 L494.0 489.4 L508.0 480.7 L522.0 484.0 L536.0 470.0 L550.0 470.0 L564.0 470.0 L578.0 482.3 L592.0 477.3 L606.0 470.0 L620.0 475.8 L634.0 472.6 L648.0 470.0 L662.0 490.0 L676.0 503.5 L690.0 486.1 L700.0 486.1" fill="none" stroke="#3FD39B" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+      <circle cx="700.0" cy="486.1" r="13" fill="#0F1730" stroke="#FF7A6E" stroke-width="6"/>
+    </svg>
+  </div>
+  <div style="position:absolute;left:572px;top:616px;width:124px;height:124px;border-radius:30px;background:#CC0000;overflow:hidden"><div style="position:absolute;left:22%;top:22%;width:56%;height:56%"><svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block"><path fill="#FFFFFF" d="M12 5.362l2.475-3.026s4.245.09 8.471 2.054c-1.082 1.636-3.231 2.438-3.231 2.438-.146-1.439-1.154-1.79-4.354-1.79L12 24 8.619 5.034c-3.18 0-4.188.354-4.335 1.792 0 0-2.146-.795-3.229-2.43C5.28 2.431 9.525 2.34 9.525 2.34L12 5.362l-.004.002H12v-.002zm0-3.899c3.415-.03 7.326.528 11.328 2.28.535-.968.672-1.395.672-1.395C19.625.612 15.528.015 12 0 8.472.015 4.375.61 0 2.349c0 0 .195.525.672 1.396C4.674 1.989 8.585 1.435 12 1.46v.003z"/></svg></div></div>
+  <div class="tag" style="left:628px;top:520px">Fri 4:00 PM<br><b>last price</b></div>
+  <h1 class="hl light" style="left:60px;top:900px;width:960px">At 4 PM on Friday, your Tesla shares stop having a price.</h1>
+  <p class="sub light" style="left:60px;top:1188px;width:640px">Lending pools freeze until Monday.</p>
+  <div class="swipe" style="right:60px;top:1206px">
+    <span>Swipe</span>
+    <div style="width:120px;height:40px;position:relative"><svg viewBox="0 0 120 40" style="width:100%;height:100%;display:block"><path d="M4 12 H64 L108 30" fill="none" stroke="#8EA8FF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="108" cy="30" r="7" fill="#8EA8FF"/></svg></div>
+  </div>
+</div></div>
+  <figcaption class="cap">1. Hook: the price that stops</figcaption>
+</figure>
+<figure style="margin:0">
+  <div class="cell">
+<div class="slide paper" data-name="02-rule">
+  <div class="logo" style="left:60px;top:56px"><div style="width:44px;height:44px;position:relative"><svg viewBox="0 0 32 32" style="width:100%;height:100%;display:block"><rect width="32" height="32" rx="8" fill="#111A33"/><path d="M6 20h7l3-8 3 12 3-6h4" stroke="#FFFFFF" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span style="color:#111A33">Navline</span></div>
+  <div class="pricetag" style="left:170px;top:210px">
+    <div style="position:absolute;left:-36px;top:50%;margin-top:-36px;width:72px;height:72px;border-radius:50%;background:#EEF1F6"></div>
+    <div style="position:absolute;left:96px;top:92px;width:120px;height:120px;border-radius:29px;background:#CC0000;overflow:hidden"><div style="position:absolute;left:22%;top:22%;width:56%;height:56%"><svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block"><path fill="#FFFFFF" d="M12 5.362l2.475-3.026s4.245.09 8.471 2.054c-1.082 1.636-3.231 2.438-3.231 2.438-.146-1.439-1.154-1.79-4.354-1.79L12 24 8.619 5.034c-3.18 0-4.188.354-4.335 1.792 0 0-2.146-.795-3.229-2.43C5.28 2.431 9.525 2.34 9.525 2.34L12 5.362l-.004.002H12v-.002zm0-3.899c3.415-.03 7.326.528 11.328 2.28.535-.968.672-1.395.672-1.395C19.625.612 15.528.015 12 0 8.472.015 4.375.61 0 2.349c0 0 .195.525.672 1.396C4.674 1.989 8.585 1.435 12 1.46v.003z"/></svg></div></div>
+    <div class="pt-name" style="left:252px;top:96px">Tesla</div>
+    <div class="pt-code" style="left:252px;top:160px">mTSLA price feed</div>
+    <div class="pt-price" style="left:96px;top:300px">$377.33</div>
+    <div class="pt-row" style="left:96px;top:226px">Signed <b>Fri 4:00 PM</b></div>
+    <div class="pt-row" style="left:380px;top:226px">Read <b>Sat 4:01 PM</b></div>
+    <div class="stamp" style="left:250px;top:450px">REJECTED</div>
+  </div>
+  <h1 class="hl" style="left:60px;top:880px;width:960px">Stellar’s lending pools refuse any price older than 24 hours.</h1>
+  <p class="sub" style="left:60px;top:1120px;width:900px">So every weekend, new loans, withdrawals and liquidations against stocks stop.</p>
+</div></div>
+  <figcaption class="cap">2. The 24-hour rule</figcaption>
+</figure>
+<figure style="margin:0">
+  <div class="cell">
+<div class="slide dark" data-name="03-carry">
+  <div class="logo" style="left:60px;top:56px"><div style="width:44px;height:44px;position:relative"><svg viewBox="0 0 32 32" style="width:100%;height:100%;display:block"><rect width="32" height="32" rx="8" fill="#FFFFFF"/><path d="M6 20h7l3-8 3 12 3-6h4" stroke="#0F1730" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span style="color:#E7ECF7">Navline</span></div>
+  <div style="position:absolute;left:332px;top:380px;width:385px;height:350px;border-radius:12px" class="hatch"></div>
+  <div style="position:absolute;left:0;top:0;width:1080px;height:900px">
+    <svg viewBox="0 0 1080 900" style="width:100%;height:100%;display:block">
+      <line x1="717" x2="717" y1="250" y2="730" stroke="#3FD39B" stroke-width="3"/>
+      <path d="M110 400 L295 400 L717 611" fill="none" stroke="#8EA8FF" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+      <line x1="110" x2="332" y1="640" y2="640" stroke="#FF7A6E" stroke-width="7" stroke-linecap="round"/>
+      <circle cx="332" cy="640" r="11" fill="#0F1730" stroke="#FF7A6E" stroke-width="5"/>
+      <circle cx="717" cy="611" r="12" fill="#8EA8FF"/>
+    </svg>
+  </div>
+  <div class="lbl" style="left:110px;top:320px;color:#8EA8FF">Navline: full value</div>
+  <div class="lbl" style="left:739px;top:577px;color:#8EA8FF">valued a little<br>less each day</div>
+  <div class="lbl" style="left:110px;top:748px;color:#FF7A6E">A plain feed: dead after 24 h</div>
+  <div class="lbl" style="left:735px;top:250px;color:#3FD39B">Monday<br>open</div>
+  <div class="axis" style="left:110px;top:250px">Fri 4 PM</div>
+  <h1 class="hl light" style="left:60px;top:850px;width:960px">Navline carries Friday’s price through the weekend, and trusts it a little less each day.</h1>
+  <p class="sub light" style="left:60px;top:1166px;width:900px">If a market stays shut for 4 days, the feed stops and borrowing pauses.</p>
+</div></div>
+  <figcaption class="cap">3. How Navline carries it</figcaption>
+</figure>
+<figure style="margin:0">
+  <div class="cell">
+<div class="slide paper" data-name="04-markets">
+  <div style="position:absolute;left:160px;top:130px;width:172px;height:172px;border-radius:44px;background:#CC0000;overflow:hidden"><div style="position:absolute;left:22%;top:22%;width:56%;height:56%"><svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block"><path fill="#FFFFFF" d="M12 5.362l2.475-3.026s4.245.09 8.471 2.054c-1.082 1.636-3.231 2.438-3.231 2.438-.146-1.439-1.154-1.79-4.354-1.79L12 24 8.619 5.034c-3.18 0-4.188.354-4.335 1.792 0 0-2.146-.795-3.229-2.43C5.28 2.431 9.525 2.34 9.525 2.34L12 5.362l-.004.002H12v-.002zm0-3.899c3.415-.03 7.326.528 11.328 2.28.535-.968.672-1.395.672-1.395C19.625.612 15.528.015 12 0 8.472.015 4.375.61 0 2.349c0 0 .195.525.672 1.396C4.674 1.989 8.585 1.435 12 1.46v.003z"/></svg></div></div><div style="position:absolute;left:356px;top:130px;width:172px;height:172px;border-radius:44px;background:#76B900;overflow:hidden"><div style="position:absolute;left:22%;top:22%;width:56%;height:56%"><svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block"><path fill="#FFFFFF" d="M8.948 8.798v-1.43a6.7 6.7 0 0 1 .424-.018c3.922-.124 6.493 3.374 6.493 3.374s-2.774 3.851-5.75 3.851c-.398 0-.787-.062-1.158-.185v-4.346c1.528.185 1.837.857 2.747 2.385l2.04-1.714s-1.492-1.952-4-1.952a6.016 6.016 0 0 0-.796.035m0-4.735v2.138l.424-.027c5.45-.185 9.01 4.47 9.01 4.47s-4.08 4.964-8.33 4.964c-.37 0-.733-.035-1.095-.097v1.325c.3.035.61.062.91.062 3.957 0 6.82-2.023 9.593-4.408.459.371 2.34 1.263 2.73 1.652-2.633 2.208-8.772 3.984-12.253 3.984-.335 0-.653-.018-.971-.053v1.864H24V4.063zm0 10.326v1.131c-3.657-.654-4.673-4.46-4.673-4.46s1.758-1.944 4.673-2.262v1.237H8.94c-1.528-.186-2.73 1.245-2.73 1.245s.68 2.412 2.739 3.11M2.456 10.9s2.164-3.197 6.5-3.533V6.201C4.153 6.59 0 10.653 0 10.653s2.35 6.802 8.948 7.42v-1.237c-4.84-.6-6.492-5.936-6.492-5.936z"/></svg></div></div><div style="position:absolute;left:552px;top:130px;width:172px;height:172px;border-radius:44px;background:#000000;overflow:hidden"><div style="position:absolute;left:22%;top:22%;width:56%;height:56%"><svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block"><path fill="#FFFFFF" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg></div></div><div style="position:absolute;left:748px;top:130px;width:172px;height:172px;border-radius:44px;background:#4285F4;overflow:hidden"><div style="position:absolute;left:22%;top:22%;width:56%;height:56%"><svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block"><path fill="#FFFFFF" d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z"/></svg></div></div><div style="position:absolute;left:160px;top:326px;width:172px;height:172px;border-radius:44px;background:#0467DF;overflow:hidden"><div style="position:absolute;left:22%;top:22%;width:56%;height:56%"><svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block"><path fill="#FFFFFF" d="M6.915 4.03c-1.968 0-3.683 1.28-4.871 3.113C.704 9.208 0 11.883 0 14.449c0 .706.07 1.369.21 1.973a6.624 6.624 0 0 0 .265.86 5.297 5.297 0 0 0 .371.761c.696 1.159 1.818 1.927 3.593 1.927 1.497 0 2.633-.671 3.965-2.444.76-1.012 1.144-1.626 2.663-4.32l.756-1.339.186-.325c.061.1.121.196.183.3l2.152 3.595c.724 1.21 1.665 2.556 2.47 3.314 1.046.987 1.992 1.22 3.06 1.22 1.075 0 1.876-.355 2.455-.843a3.743 3.743 0 0 0 .81-.973c.542-.939.861-2.127.861-3.745 0-2.72-.681-5.357-2.084-7.45-1.282-1.912-2.957-2.93-4.716-2.93-1.047 0-2.088.467-3.053 1.308-.652.57-1.257 1.29-1.82 2.05-.69-.875-1.335-1.547-1.958-2.056-1.182-.966-2.315-1.303-3.454-1.303zm10.16 2.053c1.147 0 2.188.758 2.992 1.999 1.132 1.748 1.647 4.195 1.647 6.4 0 1.548-.368 2.9-1.839 2.9-.58 0-1.027-.23-1.664-1.004-.496-.601-1.343-1.878-2.832-4.358l-.617-1.028a44.908 44.908 0 0 0-1.255-1.98c.07-.109.141-.224.211-.327 1.12-1.667 2.118-2.602 3.358-2.602zm-10.201.553c1.265 0 2.058.791 2.675 1.446.307.327.737.871 1.234 1.579l-1.02 1.566c-.757 1.163-1.882 3.017-2.837 4.338-1.191 1.649-1.81 1.817-2.486 1.817-.524 0-1.038-.237-1.383-.794-.263-.426-.464-1.13-.464-2.046 0-2.221.63-4.535 1.66-6.088.454-.687.964-1.226 1.533-1.533a2.264 2.264 0 0 1 1.088-.285z"/></svg></div></div><div style="position:absolute;left:356px;top:326px;width:172px;height:172px;border-radius:44px;background:#B8892B;overflow:hidden"><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 72px 'Mona Wide';color:#fff">Au</div></div><div style="position:absolute;left:552px;top:326px;width:172px;height:172px;border-radius:44px;background:#E50914;overflow:hidden"><div style="position:absolute;left:22%;top:22%;width:56%;height:56%"><svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block"><path fill="#FFFFFF" d="m5.398 0 8.348 23.602c2.346.059 4.856.398 4.856.398L10.113 0H5.398zm8.489 0v9.172l4.715 13.33V0h-4.715zM5.398 1.5V24c1.873-.225 2.81-.312 4.715-.398V14.83L5.398 1.5z"/></svg></div></div><div style="position:absolute;left:748px;top:326px;width:172px;height:172px;border-radius:44px;background:#ED1C24;overflow:hidden"><div style="position:absolute;left:22%;top:22%;width:56%;height:56%"><svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block"><path fill="#FFFFFF" d="M18.324 9.137l1.559 1.56h2.556v2.557L24 14.814V9.137zM2 9.52l-2 4.96h1.309l.37-.982H3.9l.408.982h1.338L3.432 9.52zm4.209 0v4.955h1.238v-3.092l1.338 1.562h.188l1.338-1.556v3.091h1.238V9.52H10.47l-1.592 1.845L7.287 9.52zm6.283 0v4.96h2.057c1.979 0 2.88-1.046 2.88-2.472 0-1.36-.937-2.488-2.747-2.488zm1.237.91h.792c1.17 0 1.63.711 1.63 1.57 0 .728-.372 1.572-1.616 1.572h-.806zm-10.985.273l.791 1.932H2.008zm17.137.307l-1.604 1.603v2.25h2.246l1.604-1.607h-2.246z"/></svg></div></div><div style="position:absolute;left:160px;top:522px;width:172px;height:172px;border-radius:44px;background:#0052FF;overflow:hidden"><div style="position:absolute;left:22%;top:22%;width:56%;height:56%"><svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block"><path fill="#FFFFFF" d="M4.844 11.053c-.872 0-1.553.662-1.553 1.548s.664 1.542 1.553 1.542c.889 0 1.564-.667 1.564-1.547 0-.875-.664-1.543-1.564-1.543zm.006 2.452c-.497 0-.86-.386-.86-.904 0-.523.357-.909.854-.909.502 0 .866.392.866.91 0 .517-.364.903-.86.903zm1.749-1.778h.433v2.36h.693V11.11H6.599zm-5.052-.035c.364 0 .653.224.762.558h.734c-.133-.713-.722-1.197-1.49-1.197-.872 0-1.553.662-1.553 1.548 0 .887.664 1.543 1.553 1.543.75 0 1.351-.484 1.484-1.203h-.728a.78.78 0 01-.756.564c-.502 0-.855-.386-.855-.904 0-.523.347-.909.85-.909zm18.215.622l-.508-.075c-.242-.035-.415-.115-.415-.305 0-.207.225-.31.53-.31.336 0 .55.143.595.379h.67c-.075-.599-.537-.95-1.247-.95-.733 0-1.218.375-1.218.904 0 .506.317.8.958.892l.508.075c.249.034.387.132.387.316 0 .236-.242.334-.577.334-.41 0-.641-.167-.676-.42h-.681c.064.581.52.99 1.35.99.757 0 1.26-.346 1.26-.938 0-.53-.364-.806-.936-.892zM7.378 9.885a.429.429 0 00-.444.437c0 .254.19.438.444.438a.429.429 0 00.445-.438.429.429 0 00-.445-.437zm10.167 2.245c0-.645-.392-1.076-1.224-1.076-.785 0-1.224.397-1.31 1.007h.687c.035-.236.22-.432.612-.432.352 0 .525.155.525.345 0 .248-.317.311-.71.351-.531.058-1.19.242-1.19.933 0 .535.4.88 1.034.88.497 0 .809-.207.965-.535.023.293.242.483.548.483h.404v-.616h-.34v-1.34zm-.68.748c0 .397-.347.69-.769.69-.26 0-.48-.11-.48-.34 0-.293.353-.373.676-.408.312-.028.485-.097.572-.23zm-3.679-1.825c-.386 0-.71.162-.94.432V9.856h-.693v4.23h.68v-.391c.232.282.56.449.953.449.832 0 1.461-.656 1.461-1.543 0-.886-.64-1.548-1.46-1.548zm-.103 2.452c-.497 0-.86-.386-.86-.904 0-.517.369-.909.865-.909.503 0 .855.386.855.91 0 .517-.364.903-.86.903zm-3.187-2.452c-.45 0-.745.184-.919.443v-.385H8.29v2.975h.693v-1.617c0-.455.289-.777.716-.777.398 0 .647.282.647.69v1.704h.692v-1.755c0-.748-.386-1.278-1.142-1.278zM24 12.503c0-.851-.624-1.45-1.46-1.45-.89 0-1.542.668-1.542 1.548 0 .927.698 1.543 1.553 1.543.722 0 1.287-.426 1.432-1.03h-.722c-.104.264-.358.414-.699.414-.445 0-.78-.276-.854-.76H24v-.264zm-2.252-.23c.11-.414.422-.615.78-.615.392 0 .693.224.762.615Z"/></svg></div></div><div style="position:absolute;left:356px;top:522px;width:172px;height:172px;border-radius:44px;background:#2E2A24;overflow:hidden"><div style="position:absolute;left:22%;top:22%;width:56%;height:56%"><svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block"><path fill="#E8B04B" d="M12 2.5c-.3 0-.6.2-.8.5C8.6 7 5.5 11.4 5.5 15a6.5 6.5 0 0 0 13 0c0-3.6-3.1-8-5.7-12-.2-.3-.5-.5-.8-.5Z"/></svg></div></div><div style="position:absolute;left:552px;top:522px;width:172px;height:172px;border-radius:44px;background:#1A1F71;overflow:hidden"><div style="position:absolute;left:22%;top:22%;width:56%;height:56%"><svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block"><path fill="#FFFFFF" d="M9.112 8.262L5.97 15.758H3.92L2.374 9.775c-.094-.368-.175-.503-.461-.658C1.447 8.864.677 8.627 0 8.479l.046-.217h3.3a.904.904 0 01.894.764l.817 4.338 2.018-5.102zm8.033 5.049c.008-1.979-2.736-2.088-2.717-2.972.006-.269.262-.555.822-.628a3.66 3.66 0 011.913.336l.34-1.59a5.207 5.207 0 00-1.814-.333c-1.917 0-3.266 1.02-3.278 2.479-.012 1.079.963 1.68 1.698 2.04.756.367 1.01.603 1.006.931-.005.504-.602.725-1.16.734-.975.015-1.54-.263-1.992-.473l-.351 1.642c.453.208 1.289.39 2.156.398 2.037 0 3.37-1.006 3.377-2.564m5.061 2.447H24l-1.565-7.496h-1.656a.883.883 0 00-.826.55l-2.909 6.946h2.036l.405-1.12h2.488zm-2.163-2.656l1.02-2.815.588 2.815zm-8.16-4.84l-1.603 7.496H8.34l1.605-7.496z"/></svg></div></div><div style="position:absolute;left:748px;top:522px;width:172px;height:172px;border-radius:44px;background:#D00013;overflow:hidden"><div style="position:absolute;left:22%;top:22%;width:56%;height:56%"><svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block"><path fill="#FFFFFF" d="M16.813 8.814s-.45.18-.973.756c-.524.577-.828 1.225-.603 1.397.087.066.287.079.65-.25a2.864 2.864 0 00.766-1.063c.234-.57.16-.833.16-.84m2.863 1.038c-.581-.299-1.006-.664-1.448-.89-.422-.216-.695-.307-1.036-.261a1.057 1.057 0 00-.14.035s.176.6-.523 1.607c-.708 1.022-1.35 1.015-1.533.734-.191-.296.056-.9.468-1.437.432-.562 1.19-1.028 1.19-1.028s-.241-.148-.835.19c-.58.326-1.577 1.107-2.502 2.423-.926 1.316-1.11 2.04-1.242 2.61-.132.57-.012 1.18.62 1.18s1.368-.964 1.576-1.299c.386-.624.637-1.581.112-1.45-.259.065-.468.351-.6.627a2.683 2.683 0 00-.19.554 2.185 2.185 0 00-.513.298 3.788 3.788 0 00-.486.43s.002-.456.365-1.194c.364-.737 1.03-1.074 1.408-1.106.34-.027.783.262.408 1.327-.375 1.065-1.483 2.36-2.646 2.376-1.073.015-1.776-1.355-.282-3.745C13.501 9.19 15.441 8.38 16.07 8.29c.63-.09.835.187.835.187a2.709 2.709 0 011.197-.197c.77.052 1.364.596 2.15.979-.205.195-.4.4-.575.592m3.454-.89c-.533.342-1.27.652-1.979.586-.179.185-.371.4-.563.634 1.228.243 2.305-.519 2.877-1.167A3.82 3.82 0 0024 8.248a4.792 4.792 0 01-.869.714m-1.636 3.462a.268.268 0 00.023-.051.124.124 0 00-.113-.108c-.117-.005-.277.017-.695.48a6.303 6.303 0 00-.89 1.263c-.24.438-.337.764-.2.848a.199.199 0 00.146.015c.093-.022.199-.11.36-.295.075-.088.158-.212.258-.349.277-.376.973-1.563 1.111-1.803m-4.349.504c.07-.182.159-.541-.026-.682-.199-.15-.705.201-.708.561-.003.369.357.535.443.559.05.013.066.01.09-.029a3.284 3.284 0 00.201-.409m-.383.67a1.531 1.531 0 01-.348-.222 1.116 1.116 0 01-.26-.317c-.008-.012-.015-.003-.023.008-.007.01-.039.039-.309.434-.27.396-.684 1.216-.31 1.355.241.09.641-.331.86-.61a5.21 5.21 0 00.402-.614c.012-.023 0-.029-.012-.034m4.258.947c-.102.163-.218.476.117.281.41-.236.994-1.123.994-1.123h.265a8.88 8.88 0 01-.803 1.054c-.415.46-.922.879-1.28.837-.416-.048-.286-.596-.286-.596s-.596.635-1.01.59c-.557-.062-.387-.751-.387-.751s-.63.774-1.06.75c-.673-.04-.504-.859-.316-1.436.1-.308.193-.55.193-.55s-.067.017-.21.038c-.076.011-.212.019-.212.019s-.28.495-.505.792c-.224.297-1.178 1.322-1.74 1.117-.518-.19-.346-.984-.044-1.615.44-.92 1.68-2.243 2.396-2.068.741.18.017 1.532.017 1.532s0 .005.007.009c.015.005.054.01.143-.008a1.605 1.605 0 00.271-.08s.746-1.561 1.569-2.583c.823-1.02 2.465-2.78 3.11-2.354.156.105.086.465-.126.902a2.891 2.891 0 01-.291.078c.142-.258.236-.475.264-.627.097-.528-1.135.585-2.015 1.78a16.594 16.594 0 00-1.409 2.28 3.86 3.86 0 00.454-.324 13.002 13.002 0 001.118-1.043 12.169 12.169 0 00.951-1.098 2.58 2.58 0 00.28-.029 12.054 12.054 0 01-1.05 1.24c-.35.355-.73.737-1.061 1.015a8.84 8.84 0 01-.931.691s-.77 1.553-.351 1.652c.246.06.732-.69.732-.69s.635-.967 1.017-1.404c.522-.593.97-.936 1.42-.942.261-.005.415.273.415.273l.123-.19h.757s-1.414 2.398-1.527 2.579m2.111-5.58c-.533.341-1.27.651-1.979.585-.18.185-.371.4-.564.634 1.229.243 2.305-.518 2.878-1.167A3.82 3.82 0 0024 8.248a4.792 4.792 0 01-.869.714m-10.63 1.177h-.72l-.407.658h.72zm-3.41 2.277c.307-.42 1.152-1.891 1.152-1.891a.124.124 0 00-.112-.108c-.117-.006-.312.034-.7.519-.387.485-.688.87-.907 1.272-.24.438-.346.747-.207.831a.205.205 0 00.144.015c.09-.022.208-.113.369-.298a5.57 5.57 0 00.262-.34m-3.863-1.99c-.199-.15-.705.201-.708.56-.003.369.456.482.515.484a.09.09 0 00.05-.01.06.06 0 00.024-.027 3.483 3.483 0 00.146-.325c.07-.183.158-.541-.027-.682m-.3 1.27a1.678 1.678 0 01-.39-.18.812.812 0 01-.279-.309c-.007-.012-.015-.003-.022.008-.007.01-.047.061-.318.458-.27.398-.672 1.21-.296 1.35.24.09.644-.334.864-.612a7.24 7.24 0 00.455-.681c.009-.024 0-.03-.014-.034m5.88.244h.263s-1.321 1.912-2.068 1.823c-.416-.049-.293-.563-.293-.563s-.585.685-1.123.546c-.487-.125-.172-.936-.172-.936-.056.022-1.111 1.211-1.853.926-.776-.3-.373-1.296-.225-1.595.125-.253.263-.499.263-.499s-.119.034-.195.051l-.186.04s-.367.596-.591.894c-.225.297-1.178 1.32-1.74 1.117-.562-.204-.423-.99-.107-1.615.512-1.012 1.726-2.256 2.458-2.068.739.189.127 1.388.127 1.388s.147.019.5-.222c.507-.346 1.176-1.277 1.901-1.167.342.051.66.4.225 1.064-.139.213-.372.403-.55.215-.111-.118-.014-.33.103-.477a.457.457 0 01.39-.179s.12-.273-.185-.269c-.247.005-.871.58-1.223 1.16-.323.533-.813 1.441-.322 1.639.451.182 1.309-.836 1.706-1.37.397-.533 1.302-1.742 2.062-1.79.261-.017.417.221.417.221l.088-.139h.759s-1.43 2.387-1.542 2.567c-.088.141-.204.46.117.281.322-.178.996-1.043.996-1.043m-.414 3.824a3.144 3.144 0 00-1.908-.557 1.17 1.17 0 00-.93.504c-.29-.505-.862-.815-1.747-.808-1.43.016-2.849.676-3.972.675-1.077 0-1.863-.677-1.837-1.88.047-2.109 1.83-4.009 3.16-4.864.767-.49 1.409-.637 1.828-.59.306.034.674.388.442.909-.341.761-.812.699-.795.335.01-.237.168-.386.286-.469a.582.582 0 01.278-.068c.068-.057.117-.474-.429-.337-.546.137-1.21.676-1.84 1.371-.63.696-1.61 2.011-1.852 3.392-.113.64-.039 1.808 1.48 1.795 1.287-.01 3.185-.859 4.929-.841a3.34 3.34 0 011.725.472c.451.278.992.684 1.184.961"/></svg></div></div><div style="position:absolute;left:160px;top:718px;width:172px;height:172px;border-radius:44px;background:#8A94A3;overflow:hidden"><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 72px 'Mona Wide';color:#fff">Ag</div></div><div style="position:absolute;left:356px;top:718px;width:172px;height:172px;border-radius:44px;background:#CCFF00;overflow:hidden"><div style="position:absolute;left:22%;top:22%;width:56%;height:56%"><svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block"><path fill="#16213E" d="M2.84 24h.53c.096 0 .192-.048.224-.128C7.591 13.696 11.94 8.656 14.67 5.638c.112-.128.064-.225-.096-.225h-4.88a.55.55 0 0 0-.45.225L5.746 9.972c-.514.642-.642 1.236-.642 2.086v4.43c-1.14 3.194-1.862 5.361-2.392 7.32-.032.125.016.192.129.192M20.447.646c-.754-.802-4.157-.834-5.73-.224a3 3 0 0 0-.786.465 41 41 0 0 0-3.323 3.178c-.112.113-.064.225.097.225h5.409c.497 0 .786.289.786.786v6.1c0 .16.128.208.225.064l3.258-4.254c.53-.69.69-.898.835-1.861.192-1.413.08-3.58-.77-4.479m-6.982 16.18 2.231-3.676a.7.7 0 0 0 .064-.29V6.73c0-.16-.112-.225-.224-.097-3.355 3.74-5.971 7.672-8.395 12.407-.06.12.016.225.16.177l5.009-1.54c.565-.174.882-.402 1.155-.852"/></svg></div></div><div style="position:absolute;left:552px;top:718px;width:172px;height:172px;border-radius:44px;background:#1F3A93;overflow:hidden"><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 52px 'Mona Wide';color:#fff">S&P</div></div><div style="position:absolute;left:748px;top:718px;width:172px;height:172px;border-radius:44px;background:#0B8F6A;overflow:hidden"><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 52px 'Mona Wide';color:#fff">T-bill</div></div>
+  <h1 class="hl" style="left:60px;top:950px;width:960px">31 markets, each in its own Blend pool.</h1>
+  <p class="sub" style="left:60px;top:1128px;width:960px">Stocks, ETFs, gold, silver, oil and a T-bill fund. A crash in one can’t reach lenders in another.</p>
+  <p class="fine" style="left:60px;top:1272px;width:960px">Mock tokens on Stellar testnet. Logos belong to their owners; no affiliation.</p>
+</div></div>
+  <figcaption class="cap">4. 31 markets</figcaption>
+</figure>
+<figure style="margin:0">
+  <div class="cell">
+<div class="slide cobalt" data-name="05-borrow">
+  <div class="logo" style="left:60px;top:56px"><div style="width:44px;height:44px;position:relative"><svg viewBox="0 0 32 32" style="width:100%;height:100%;display:block"><rect width="32" height="32" rx="8" fill="#FFFFFF"/><path d="M6 20h7l3-8 3 12 3-6h4" stroke="#0F1730" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span style="color:#E7ECF7">Navline</span></div>
+  <div class="phone" style="left:230px;top:150px">
+    <div class="screen">
+      <div style="position:absolute;left:40px;top:64px;width:96px;height:96px;border-radius:24px;background:#CC0000;overflow:hidden"><div style="position:absolute;left:22%;top:22%;width:56%;height:56%"><svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block"><path fill="#FFFFFF" d="M12 5.362l2.475-3.026s4.245.09 8.471 2.054c-1.082 1.636-3.231 2.438-3.231 2.438-.146-1.439-1.154-1.79-4.354-1.79L12 24 8.619 5.034c-3.18 0-4.188.354-4.335 1.792 0 0-2.146-.795-3.229-2.43C5.28 2.431 9.525 2.34 9.525 2.34L12 5.362l-.004.002H12v-.002zm0-3.899c3.415-.03 7.326.528 11.328 2.28.535-.968.672-1.395.672-1.395C19.625.612 15.528.015 12 0 8.472.015 4.375.61 0 2.349c0 0 .195.525.672 1.396C4.674 1.989 8.585 1.435 12 1.46v.003z"/></svg></div></div>
+      <div class="ph-name" style="left:156px;top:70px">Tesla</div>
+      <div class="ph-sub" style="left:156px;top:124px">mTSLA · market open</div>
+      <div class="ph-row" style="top:220px"><span>Posted as collateral</span><b>27 mTSLA</b></div>
+      <div class="ph-row" style="top:290px"><span>Worth</span><b>$10,188</b></div>
+      <div class="ph-row" style="top:360px"><span>USDC borrowed</span><b>2,000.00</b></div>
+      <div class="ph-seg" style="top:460px"><i class="on">Borrow</i><i>Repay</i><i>Withdraw</i></div>
+      <div class="ph-btn" style="top:560px">Borrowed 2,000.00 USDC</div>
+      <div class="ph-note" style="top:660px">The shares stay yours. Repay any time to take them back.</div>
+    </div>
+  </div>
+  <h1 class="hl light" style="left:60px;top:1010px;width:960px">Post your Tesla, borrow USDC, keep the shares.</h1>
+  <p class="sub light" style="left:60px;top:1226px;width:960px">A real loan on testnet, from posting to repaying, in under a minute.</p>
+</div></div>
+  <figcaption class="cap">5. A real loan</figcaption>
+</figure>
+<figure style="margin:0">
+  <div class="cell">
+<div class="slide dark" data-name="06-try">
+  <div class="logo" style="left:60px;top:56px"><div style="width:44px;height:44px;position:relative"><svg viewBox="0 0 32 32" style="width:100%;height:100%;display:block"><rect width="32" height="32" rx="8" fill="#FFFFFF"/><path d="M6 20h7l3-8 3 12 3-6h4" stroke="#0F1730" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span style="color:#E7ECF7">Navline</span></div>
+  <div class="board" style="left:60px;top:200px">
+    <div class="b-head"><span>Departures</span><span>Stellar testnet</span></div>
+    <div class="b-row"><span>Navline</span><span class="b-ok">Boarding now</span></div>
+    <div class="b-url">galaxygaming9999-hub<br>.github.io/navline</div>
+    <div class="b-foot">No wallet needed: a demo wallet and test tokens are built in.</div>
+  </div>
+  <h1 class="hl light" style="left:60px;top:900px;width:960px">Try it on Stellar testnet.</h1>
+  <p class="sub light" style="left:60px;top:1030px;width:900px">Open any of the 31 markets, get test tokens, borrow USDC.</p>
+  <p class="fine light" style="left:60px;top:1200px;width:960px">Built for Stellar Hacks: Full Orbit. Code: github.com/galaxygaming9999-hub/navline</p>
+</div></div>
+  <figcaption class="cap">6. Try it</figcaption>
+</figure>
+</div>
+<div id="out"></div>
+<script>
+// #slide=N shows one slide at full size and nothing else (used for headless export).
+const m = location.hash.match(/slide=(\d+)/);
+if (m) {
+  const slide = document.querySelectorAll('.slide')[+m[1] - 1];
+  document.body.innerHTML = '';
+  document.body.style.cssText = 'margin:0;padding:0;background:none';
+  slide.style.transform = 'none';
+  document.body.appendChild(slide);
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+// Export: renders each slide at full size into a PNG, offers a download,
+// and also shows the image so it can be right-clicked or long-pressed and saved.
+const W = 1080, H = 1350, SCALE = 2; // SCALE 2 saves each PNG at double size, so it stays sharp
+async function exportSlide(slide, i) {
+  const holder = document.createElement('div');
+  holder.style.cssText = `position:fixed;left:-20000px;top:0;width:${W}px;height:${H}px;`;
+  const copy = slide.cloneNode(true);
+  copy.style.transform = 'none';
+  holder.appendChild(copy);
+  document.body.appendChild(holder);
+  await document.fonts.ready;
+  const canvas = await html2canvas(copy, { width: W, height: H, scale: SCALE, backgroundColor: null, useCORS: true });
+  holder.remove();
+  const url = canvas.toDataURL('image/png');
+  const name = `${String(i + 1).padStart(2, '0')}-${slide.dataset.name || 'slide'}.png`;
+  const out = document.getElementById('out');
+  const box = document.createElement('div');
+  box.innerHTML = `<img alt="${name}" src="${url}"><a href="${url}" download="${name}">${name}</a>`;
+  out.appendChild(box);
+  try { const a = document.createElement('a'); a.href = url; a.download = name; a.click(); } catch (e) {}
+}
+document.getElementById('all').addEventListener('click', async (e) => {
+  const btn = e.currentTarget; btn.disabled = true; btn.textContent = 'Exporting…';
+  document.getElementById('out').innerHTML = '';
+  const slides = [...document.querySelectorAll('.slide:not(.preview)')];
+  for (let i = 0; i < slides.length; i++) await exportSlide(slides[i], i);
+  btn.disabled = false; btn.textContent = 'Export all slides as PNG';
+});
+</script>
+</body>
+</html>

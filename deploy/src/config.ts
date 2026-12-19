@@ -24,7 +24,7 @@ export const ONE_USD = 10n ** BigInt(PRICE_DECIMALS);
 export const START_NAV = 108_320_000_000_000n; // 1.0832 USD per share
 export const FUND_APY_BPS = 420; // 4.20% a year
 
-/** Oracle risk settings for the fund feed. See DESIGN.md. */
+/** Oracle risk settings for the fund feed. See ORACLE.md. */
 export const NAV_PARAMS = {
   max_jump_bps: 50,
   max_apy_bps: 1_000,

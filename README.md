@@ -177,7 +177,8 @@ deploy/                 TypeScript: deploy, add-markets, publish-prices, publish
 deploy/src/markets.ts   The 30 markets and their risk settings
 app/                    React + Vite app: market board and a page per market
 deployments/            Public deployment record and the deployed wasm files
-DESIGN.md               Design notes and the full pricing rules
+ORACLE.md               How the oracle works: the problem, the full pricing rules, limits
+DESIGN.md               Visual design system: colours, type, components
 ```
 
 ## Limits and next steps
