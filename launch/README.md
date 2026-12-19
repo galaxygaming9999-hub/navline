@@ -9,3 +9,9 @@ reply.
   brand marks from `app/src/lib/brand-marks.ts`.
 
 Logos are trademarks of their owners and appear only to identify the mock testnet markets.
+
+## Demo video
+
+`video/navline-demo.mp4` (on YouTube: https://youtu.be/nrrYv4uU-Kw). Rebuild it with `video/record.mjs`: it drives the
+live app in Edge with Playwright, captures frames, and needs narration WAVs made by `video/tts.ps1` from
+`video/lines.json`. Captions are in `video/captions.srt`.

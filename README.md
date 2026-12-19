@@ -10,6 +10,8 @@ night and weekend.
 **Try it: https://galaxygaming9999-hub.github.io/navline/**. Click "Try with a demo wallet", pick a market, and the
 faucet gives you test tokens. No install or wallet extension needed.
 
+**Demo video (2½ min): https://youtu.be/nrrYv4uU-Kw**
+
 Built for **Stellar Hacks: Full Orbit**. Everything here was written during the hackathon (from 14 Dec 2026).
 
 ## Who it's for

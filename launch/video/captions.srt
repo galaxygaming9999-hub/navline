@@ -1,0 +1,115 @@
+1
+00:00:00,900 --> 00:00:05,306
+Tokenized stocks, gold and funds are coming to Stellar.
+
+2
+00:00:05,306 --> 00:00:12,195
+But Blend, Stellar's lending protocol, refuses any price older than 24 hours.
+
+3
+00:00:12,195 --> 00:00:14,038
+And real markets close:
+
+4
+00:00:14,038 --> 00:00:17,162
+at night, on weekends, and on holidays.
+
+5
+00:00:17,965 --> 00:00:19,323
+This is the week.
+
+6
+00:00:19,323 --> 00:00:21,959
+Green is when each market trades.
+
+7
+00:00:21,959 --> 00:00:27,311
+The hatched red is where a plain price feed is more than a day old.
+
+8
+00:00:27,311 --> 00:00:29,788
+Every pool built on it freezes.
+
+9
+00:00:29,788 --> 00:00:33,462
+No new loans, no withdrawals, no liquidations.
+
+10
+00:00:34,273 --> 00:00:36,691
+Navline runs 31 markets:
+
+11
+00:00:36,691 --> 00:00:40,470
+stocks, index funds, gold, oil, and a T-bill fund.
+
+12
+00:00:40,470 --> 00:00:47,195
+Each one has its own Blend pool, so a crash in one market can't reach lenders in another.
+
+13
+00:00:48,009 --> 00:00:52,302
+It's Saturday, so Tesla's last trade was Friday afternoon.
+
+14
+00:00:52,302 --> 00:00:54,522
+A plain feed has already died.
+
+15
+00:00:54,522 --> 00:00:58,593
+Navline's oracle carries the price through the weekend:
+
+16
+00:00:58,593 --> 00:01:03,922
+full value overnight, then a little less each day the market stays shut.
+
+17
+00:01:03,922 --> 00:01:08,585
+After four days with no price, it stops, and so does borrowing.
+
+18
+00:01:09,386 --> 00:01:11,921
+No wallet needed for this demo.
+
+19
+00:01:11,921 --> 00:01:14,866
+This is a brand new testnet account.
+
+20
+00:01:14,866 --> 00:01:20,509
+Add trustlines, and the on-chain faucet sends test Tesla and USDC.
+
+21
+00:01:20,509 --> 00:01:23,208
+Every step is a real transaction.
+
+22
+00:01:39,319 --> 00:01:41,863
+Post the Tesla as collateral.
+
+23
+00:01:50,627 --> 00:01:52,831
+Borrow USDC against it.
+
+24
+00:01:52,831 --> 00:01:56,477
+The panel shows how healthy the loan stays.
+
+25
+00:01:56,477 --> 00:01:58,766
+The shares are still yours.
+
+26
+00:01:59,677 --> 00:02:02,616
+Repay, and take the shares back.
+
+27
+00:02:19,485 --> 00:02:23,800
+Prices are real, published on chain every five minutes.
+
+28
+00:02:23,800 --> 00:02:24,427
+Navline.
+
+29
+00:02:24,427 --> 00:02:30,703
+Borrow against real-world assets on Stellar, even when their markets are closed.

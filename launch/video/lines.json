@@ -1,0 +1,11 @@
+[
+ ["intro","Tokenized stocks, gold and funds are coming to Stellar. But Blend, Stellar's lending protocol, refuses any price older than twenty four hours. And real markets close: at night, on weekends, and on holidays."],
+ ["clock","This is the week. Green is when each market trades. The hatched red is where a plain price feed is more than a day old. Every pool built on it freezes. No new loans, no withdrawals, no liquidations."],
+ ["board","Navline runs thirty one markets: stocks, index funds, gold, oil, and a T-bill fund. Each one has its own Blend pool, so a crash in one market can't reach lenders in another."],
+ ["tesla","It's Saturday, so Tesla's last trade was Friday afternoon. A plain feed has already died. Navline's oracle carries the price through the weekend: full value overnight, then a little less each day the market stays shut. After four days with no price, it stops, and so does borrowing."],
+ ["wallet","No wallet needed for this demo. This is a brand new testnet account. Add trustlines, and the on-chain faucet sends test Tesla and U S D C. Every step is a real transaction."],
+ ["deposit","Post the Tesla as collateral."],
+ ["borrow","Borrow U S D C against it. The panel shows how healthy the loan stays. The shares are still yours."],
+ ["repay","Repay, and take the shares back."],
+ ["outro","Prices are real, published on chain every five minutes. Navline. Borrow against real world assets on Stellar, even when their markets are closed."]
+]

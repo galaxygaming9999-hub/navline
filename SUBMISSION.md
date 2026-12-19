@@ -14,6 +14,7 @@ Borrow USDC against tokenized stocks, gold and T-bill funds on Stellar, even whe
 
 ## Links
 
+- **Demo video:** https://youtu.be/nrrYv4uU-Kw
 - **Live app:** https://galaxygaming9999-hub.github.io/navline/ (click "Try with a demo wallet"; no install, no wallet extension)
 - **Code:** https://github.com/galaxygaming9999-hub/navline
 - **Deployment record:** https://github.com/galaxygaming9999-hub/navline/blob/main/deployments/testnet.json
@@ -172,7 +173,9 @@ faucet, so no keys or setup are needed.
 
 ## Demo video
 
-Script and shot list: [`DEMO.md`](DEMO.md).
+https://youtu.be/nrrYv4uU-Kw (2:33, narrated and captioned; every transaction in it is real, on testnet, recorded on
+Saturday 19 Dec with US markets closed). The file is also in [`launch/video/`](launch/video/); script in
+[`DEMO.md`](DEMO.md).
 
 ## Media
 
