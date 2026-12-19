@@ -14,6 +14,8 @@ Borrow USDC against tokenized stocks, gold and T-bill funds on Stellar, even whe
 
 ## Links
 
+- **DoraHacks build (submitted 19 Dec 2026):** https://dorahacks.io/build/55568
+- **Launch post on X:** https://x.com/Jameel69420/status/2134404839555924400
 - **Demo video:** https://youtu.be/nrrYv4uU-Kw
 - **Live app:** https://galaxygaming9999-hub.github.io/navline/ (click "Try with a demo wallet"; no install, no wallet extension)
 - **Code:** https://github.com/galaxygaming9999-hub/navline
